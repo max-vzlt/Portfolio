@@ -538,7 +538,9 @@ html::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .lightbox .lb-actions .btn-ghost { --btn-bg: var(--blue); border-color: color-mix(in srgb, var(--paper) 55%, transparent); }
 .lightbox .lb-actions .btn-ghost:hover { --btn-bg: var(--blue-deep); border-color: var(--paper); }
 .lightbox .lb-count { padding: 7px 10px 6px; background: var(--blue); border-radius: 3px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 25%, transparent); }
-.lb-frame { position: relative; min-height: 0; container-type: size; }
+.lb-frame { position: relative; min-height: 0; container-type: size; touch-action: pinch-zoom; }
+.lightbox.tone-blue { background: color-mix(in srgb, var(--lb-bg) calc(var(--lb-fade, 1) * 100%), transparent); }
+.lightbox .lb-ambient, .lightbox .lb-bar { opacity: var(--lb-fade, 1); }
 /* contain box from the aspect ratio (known before the file loads, never larger than the original) */
 .lb-media { --w: min(100cqw, 100cqh * var(--ar, 1.5), var(--nw, 100cqw)); position: absolute; inset: 0; margin: auto; width: var(--w); height: calc(var(--w) / var(--ar, 1.5)); max-width: none; object-fit: contain; background: center / 100% 100% no-repeat; border-radius: 3px; box-shadow: 0 40px 90px -30px rgba(9, 11, 208, .85), 0 0 0 1px color-mix(in srgb, var(--paper) 18%, transparent); }
 video.lb-media { background-color: var(--blue-deep); }
@@ -596,7 +598,7 @@ video.lb-media { background-color: var(--blue-deep); }
       open: 'Voir le projet', aboutTitle: 'Qui suis-je ?', skillsTitle: 'Compétences', contactTitle: 'Contact',
       back: 'Toutes les réalisations', year: 'Année', category: 'Catégorie', tools: 'Outils', visit: 'Voir le projet en ligne',
       next: 'Projet suivant', prev: 'Projet précédent', made: 'Réalisé par', rights: 'Tous droits réservés',
-      top: 'Haut de page', close: 'Fermer', play: 'Lire la vidéo', zoom: 'Afficher en grand',
+      top: 'Haut de page', viewer: 'Visionneuse', close: 'Fermer', play: 'Lire la vidéo', zoom: 'Afficher en grand',
       method: 'Méthode', services: 'Savoir-faire', me: 'Moi', ai: "Avec l'IA",
       highlights: 'Sélection', rank: 'Top', email: 'Email', copy: "Copier l'adresse", copied: 'Adresse copiée !', copyFail: "Sélectionne l'adresse",
     },
@@ -607,7 +609,7 @@ video.lb-media { background-color: var(--blue-deep); }
       open: 'Open project', aboutTitle: 'Who am I?', skillsTitle: 'Skills', contactTitle: 'Contact',
       back: 'All projects', year: 'Year', category: 'Category', tools: 'Tools', visit: 'Visit the project',
       next: 'Next project', prev: 'Previous project', made: 'Made by', rights: 'All rights reserved',
-      top: 'Back to top', close: 'Close', play: 'Play video', zoom: 'View larger',
+      top: 'Back to top', viewer: 'Viewer', close: 'Close', play: 'Play video', zoom: 'View larger',
       method: 'Method', services: 'What I do', me: 'Me', ai: 'With AI',
       highlights: 'Highlights', rank: 'Top', email: 'Email', copy: 'Copy the address', copied: 'Address copied!', copyFail: 'Select the address',
     },
@@ -1136,7 +1138,7 @@ video.lb-media { background-color: var(--blue-deep); }
       case 'video': {
         const custom = b.effect === 'duotone' || b.autoplay
         const inner = m ? `<div class="vid fx-${b.effect || 'none'}${custom ? ' is-custom' : ''}${b.fit === 'contain' ? ' is-contain' : ''}">
-            <video src="${esc(m.url)}"${custom ? ' muted loop' : ' controls'} playsinline preload="metadata" aria-label="${esc(cap)}"></video>
+            <video src="${esc(m.url)}"${m.poster ? ` poster="${esc(m.poster)}"` : ''}${custom ? ' muted loop' : ' controls'} playsinline preload="metadata" aria-label="${esc(cap)}"></video>
             ${b.effect === 'duotone' ? '<canvas class="vid-orig" aria-hidden="true"></canvas>' : ''}
             <div class="dimg-paper" aria-hidden="true"></div>
             ${custom ? `<button type="button" class="vid-play btn btn-solid" aria-label="${esc(t('play'))}" tabindex="-1">${icon('play')}</button>` : ''}
@@ -1206,7 +1208,7 @@ video.lb-media { background-color: var(--blue-deep); }
   function lbMedia(it) {
     lbRemember(it)
     return it.media.kind === 'video'
-      ? `<video class="lb-media" style="${esc(lbStyle(it))}" src="${esc(it.media.url)}" controls autoplay playsinline aria-label="${esc(it.caption)}"></video>`
+      ? `<video class="lb-media" style="${esc(lbStyle(it))}" src="${esc(it.media.url)}"${it.media.poster ? ` poster="${esc(it.media.poster)}"` : ''} controls autoplay playsinline aria-label="${esc(it.caption)}"></video>`
       : `<img class="lb-media" style="${esc(lbStyle(it))}" src="${esc(it.media.url)}"${it.media.srcset ? ` srcset="${esc(it.media.srcset)}" sizes="100vw"` : ''} alt="${esc(tr(it.media.alt) || it.caption)}" decoding="async">`
   }
   lbRoot.addEventListener('loadedmetadata', (e) => {
@@ -1273,6 +1275,7 @@ video.lb-media { background-color: var(--blue-deep); }
   function renderLightbox() {
     if (lbIndex < 0) { lbRoot.innerHTML = ''; return }
     const it = gallery[lbIndex]
+    if (gallery.length > 1) { lbPreload(lbIndex + 1); lbPreload(lbIndex - 1) }
     const count = `<span class="lb-num">${pad(lbIndex + 1)}</span> / ${pad(gallery.length)}${it.caption ? ` — ${esc(it.caption)}` : ''}`
     const shell = lbRoot.querySelector('.lightbox')
     if (shell) {
@@ -1299,11 +1302,11 @@ video.lb-media { background-color: var(--blue-deep); }
       requestAnimationFrame(() => requestAnimationFrame(() => num.classList.remove('from-below', 'from-above')))
       return
     }
-    lbRoot.innerHTML = `<div class="lightbox tone-blue" role="dialog" aria-modal="true" data-lenis-prevent data-lb-bg>
+    lbRoot.innerHTML = `<div class="lightbox tone-blue" role="dialog" aria-modal="true" aria-label="${esc(t('viewer'))}" data-lenis-prevent data-lb-bg>
       <div class="lb-ambient" aria-hidden="true"><canvas class="halftone"></canvas></div>
       <div class="lb-frame" data-lb-bg>${lbMedia(it)}</div>
       <div class="lb-bar">
-        <p class="label lb-count">${count}</p>
+        <p class="label lb-count" aria-live="polite">${count}</p>
         <div class="lb-actions">
           ${gallery.length > 1 ? `<button type="button" class="btn btn-ghost" data-lb="-1" aria-label="${esc(t('prev'))}">${icon('arrow-left')}</button><button type="button" class="btn btn-ghost" data-lb="1" aria-label="${esc(t('next'))}">${icon('arrow-right')}</button>` : ''}
           <button type="button" class="btn btn-solid" data-lb="close">${icon('x')} ${esc(t('close'))}</button>
@@ -1317,16 +1320,76 @@ video.lb-media { background-color: var(--blue-deep); }
     const i = gallery.findIndex((g) => g.id === id); if (i < 0) return
     if (lbClosing) { lbRoot.innerHTML = ''; lbClosing = false }
     lbIndex = i; lenis && lenis.stop(); document.documentElement.style.overflow = 'hidden'
+    lbOpener = document.activeElement
     renderLightbox()
-    const el = lbRoot.querySelector('.lightbox'); if (el) lbAnimate(el, true, () => {})
+    const el = lbRoot.querySelector('.lightbox')
+    if (el) { const c = el.querySelector('[data-lb="close"]'); if (c) c.focus({ preventScroll: true }); lbAnimate(el, true, () => {}) }
   }
+  // keyboard focus: back to the thumbnail of the media shown (or to what opened the viewer)
+  let lbOpener = null
+  function lbRestoreFocus(it) {
+    const z = it && document.querySelector(`[data-zoom="${CSS.escape(it.id)}"]`)
+    const target = z || lbOpener
+    if (target && document.contains(target)) target.focus({ preventScroll: true })
+    lbOpener = null
+  }
+  function lbTrapTab(e) {
+    const el = lbRoot.querySelector('.lightbox'); if (!el) return
+    const list = [...el.querySelectorAll('button, [href], video[controls]')].filter((x) => x.offsetParent !== null)
+    if (!list.length) return
+    const first = list[0], lastEl = list[list.length - 1], a = document.activeElement
+    if (e.shiftKey && (a === first || !el.contains(a))) { e.preventDefault(); lastEl.focus() }
+    else if (!e.shiftKey && (a === lastEl || !el.contains(a))) { e.preventDefault(); first.focus() }
+  }
+  // neighbours are loaded in advance
+  function lbPreload(i) {
+    const it = gallery[(i + gallery.length) % gallery.length]; if (!it) return
+    if (it.media.kind === 'image') { const im = new Image(); if (it.media.srcset) { im.sizes = '100vw'; im.srcset = it.media.srcset } im.src = it.media.url }
+    else if (it.media.poster) new Image().src = it.media.poster
+  }
+  /* touch: swipe left / right to change, swipe down to close (the media follows the finger) */
+  const lbDrag = { on: false, id: -1, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0, axis: '', moved: false }
+  const lbLive = () => lbRoot.querySelector('.lb-media:not(.is-leaving)')
+  lbRoot.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || lbIndex < 0 || lbClosing || !e.target.closest('.lb-frame') || e.target.closest('video, button')) return
+    Object.assign(lbDrag, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0, axis: '', moved: false })
+    try { e.target.closest('.lb-frame').setPointerCapture(e.pointerId) } catch (err) {}
+  })
+  lbRoot.addEventListener('pointermove', (e) => {
+    if (!lbDrag.on || e.pointerId !== lbDrag.id) return
+    const dx = e.clientX - lbDrag.x0, dy = e.clientY - lbDrag.y0
+    if (!lbDrag.axis && Math.hypot(dx, dy) > 10) lbDrag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+    if (!lbDrag.axis) return
+    lbDrag.moved = true
+    const m = lbLive(), box = lbRoot.querySelector('.lightbox')
+    if (lbDrag.axis === 'x') { lbDrag.dx = gallery.length > 1 ? dx : dx * .25; if (m) m.style.translate = `${lbDrag.dx}px 0px` }
+    else {
+      lbDrag.dy = dy > 0 ? dy : dy * .2; if (m) m.style.translate = `0px ${lbDrag.dy}px`
+      if (box) box.style.setProperty('--lb-fade', String(1 - Math.max(0, Math.min(1, lbDrag.dy / 420)) * .75))
+    }
+  })
+  const lbUp = (e) => {
+    if (!lbDrag.on || e.pointerId !== lbDrag.id) return
+    lbDrag.on = false
+    const dt = Math.max(1, performance.now() - lbDrag.t0), m = lbLive(), box = lbRoot.querySelector('.lightbox')
+    if (lbDrag.axis === 'x' && gallery.length > 1 && (Math.abs(lbDrag.dx) > 70 || Math.abs(lbDrag.dx) / dt > .45)) moveLightbox(lbDrag.dx < 0 ? 1 : -1)
+    else if (lbDrag.axis === 'y' && (lbDrag.dy > 110 || lbDrag.dy / dt > .55)) closeLightbox()
+    else {
+      if (m) { m.style.transition = 'translate .4s cubic-bezier(.22, 1, .36, 1)'; m.style.translate = '0px 0px'; setTimeout(() => { m.style.transition = '' }, 420) }
+      if (box) box.style.removeProperty('--lb-fade')
+    }
+    setTimeout(() => { lbDrag.moved = false }, 0)
+  }
+  lbRoot.addEventListener('pointerup', lbUp)
+  lbRoot.addEventListener('pointercancel', lbUp)
   function closeLightbox() {
     if (lbIndex < 0 || lbClosing) return
     lbLast = gallery[lbIndex]; lbIndex = -1; lenis && lenis.start(); document.documentElement.style.overflow = ''
     const el = lbRoot.querySelector('.lightbox')
     if (!el) { renderLightbox(); return }
     lbClosing = true; el.style.pointerEvents = 'none'
-    lbAnimate(el, false, () => { if (lbClosing) { lbClosing = false; lbRoot.innerHTML = '' } })
+    const shown = lbLast
+    lbAnimate(el, false, () => { if (lbClosing) { lbClosing = false; lbRoot.innerHTML = ''; lbRestoreFocus(shown) } })
   }
   function moveLightbox(d) { lbDir = d >= 0 ? 1 : -1; lbIndex = (lbIndex + d + gallery.length) % gallery.length; renderLightbox() }
 
@@ -1490,13 +1553,14 @@ video.lb-media { background-color: var(--blue-deep); }
     if (z) { openLightbox(z.dataset.zoom); return }
     const lb = e.target.closest('[data-lb]')
     if (lb) { lb.dataset.lb === 'close' ? closeLightbox() : moveLightbox(Number(lb.dataset.lb)); return }
-    if (lbIndex >= 0 && e.target.hasAttribute && e.target.hasAttribute('data-lb-bg')) closeLightbox()
+    if (lbIndex >= 0 && !lbDrag.moved && e.target.hasAttribute && e.target.hasAttribute('data-lb-bg')) closeLightbox()
   })
   document.addEventListener('keydown', (e) => {
     if (lbIndex < 0) return
     if (e.key === 'Escape') closeLightbox()
     if (e.key === 'ArrowRight') moveLightbox(1)
     if (e.key === 'ArrowLeft') moveLightbox(-1)
+    if (e.key === 'Tab') lbTrapTab(e)
   })
   window.addEventListener('hashchange', () => { if (lbIndex >= 0) closeLightbox(); withCurtain(() => route()) })
 

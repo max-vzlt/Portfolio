@@ -26,8 +26,10 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 ```
 
 ```bash
-sudo apt-get install -y nodejs git nginx certbot python3-certbot-nginx
+sudo apt-get install -y nodejs git nginx certbot python3-certbot-nginx ffmpeg
 ```
+
+`ffmpeg` sert à compresser les vidéos envoyées dans l'admin (environ 5 fois plus légères, avec une image d'aperçu). Au démarrage, le site compresse aussi en arrière-plan les vidéos déjà présentes. Sans ffmpeg, tout marche, mais les vidéos sont servies telles quelles.
 
 - [ ] **Vérifier** :
 
@@ -286,6 +288,8 @@ scp <utilisateur>@<ip-du-serveur>:/var/backups/portfolio/data-*.tgz .
 
 Quand le code évolue (nouvelles fonctionnalités) :
 
+- [ ] Vérifier que les tests sont au vert : sur GitHub, onglet **Actions** (ils tournent à chaque `git push`), ou sur ton PC avec `npm test`. Ils utilisent une copie du contenu de départ : ton dossier `data/` n'est jamais touché.
+
 ```bash
 cd /var/www/portfolio/app && sudo -u portfolio git pull
 ```
@@ -324,6 +328,7 @@ Pas lié au serveur, mais à faire avant de partager le site :
 | Symptôme | Cause probable / solution |
 | --- | --- |
 | Erreur **502 Bad Gateway** | Le service ne tourne pas : `sudo systemctl status portfolio` et `journalctl -u portfolio -n 100`. |
+| Les vidéos ne sont pas compressées | `ffmpeg -version` doit répondre. Sinon `sudo apt-get install -y ffmpeg`, puis `sudo systemctl restart portfolio` : la compression reprend au démarrage (voir `sudo journalctl -u portfolio \| grep video`). |
 | `npm ci` échoue sur **sharp** | Node trop ancien ou système non pris en charge. Vérifier `node -v` (22 recommandé), puis `npm rebuild sharp`. |
 | Erreur **413** à l'import d'une vidéo | `client_max_body_size` absent de la config Nginx. |
 | Connexion à `/admin` qui **ne tient pas** | `proxy_set_header X-Forwarded-Proto $scheme;` manquant dans Nginx. |

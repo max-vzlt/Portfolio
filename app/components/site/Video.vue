@@ -94,6 +94,9 @@ onBeforeUnmount(() => {
     <video
       ref="el"
       :src="media.url"
+      :poster="media.poster"
+      :width="media.width"
+      :height="media.height"
       :controls="!custom"
       :muted="custom"
       :loop="custom"

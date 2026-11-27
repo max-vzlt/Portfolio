@@ -29,12 +29,65 @@ async function save() {
     const out = await api<Project>(`/api/admin/projects/${id}`, { method: 'PUT', body: draft.value })
     draft.value = structuredClone(out)
     savedJson.value = JSON.stringify(out)
+    clearStored()
     savedFlash.value = true
     setTimeout(() => (savedFlash.value = false), 1600)
   } finally {
     saving.value = false
   }
 }
+
+/* ---------- autosave: unsaved changes are kept in this browser ----------
+   (tab closed, crash, battery…) and offered back the next time. */
+interface StoredDraft { at: string; base: string; project: Project; media: Record<string, PublicMedia> }
+const DRAFT_KEY = `mv-draft:${id}`
+const recovered = ref<StoredDraft | null>(null)
+const savedBase = computed(() => (JSON.parse(savedJson.value) as Project).updatedAt)
+function readStored(): StoredDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    return raw ? (JSON.parse(raw) as StoredDraft) : null
+  } catch {
+    return null
+  }
+}
+function clearStored() {
+  try {
+    localStorage.removeItem(DRAFT_KEY)
+  } catch {}
+}
+let autosaveTimer: ReturnType<typeof setTimeout> | undefined
+watch(draft, () => {
+  clearTimeout(autosaveTimer)
+  autosaveTimer = setTimeout(() => {
+    if (recovered.value) return // wait for the choice before overwriting it
+    if (!dirty.value) return clearStored()
+    const ids = new Set([draft.value.coverId, ...draft.value.blocks.map((b) => b.mediaId)].filter(Boolean) as string[])
+    const media = Object.fromEntries(Object.entries(map).filter(([k]) => ids.has(k)))
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ at: new Date().toISOString(), base: savedBase.value, project: draft.value, media } satisfies StoredDraft))
+    } catch {}
+  }, 700)
+}, { deep: true })
+onMounted(() => {
+  const st = readStored()
+  if (st?.project && JSON.stringify(st.project) !== savedJson.value) recovered.value = st
+  else if (st) clearStored()
+})
+function restoreDraft() {
+  if (!recovered.value) return
+  Object.assign(map, recovered.value.media || {})
+  draft.value = JSON.parse(JSON.stringify(recovered.value.project)) as Project
+  recovered.value = null
+  toast.success('Modifications restaurées — pense à enregistrer')
+}
+function discardDraft() {
+  recovered.value = null
+  clearStored()
+}
+const recoveredAt = computed(() =>
+  recovered.value ? new Date(recovered.value.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '',
+)
 
 /* ---------- keyboard + leave guards ---------- */
 function onKey(e: KeyboardEvent) {
@@ -54,8 +107,20 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('beforeunload', beforeUnload)
 })
+/* the "add" bar of the canvas sticks right under the top bar */
+const edEl = ref<HTMLElement | null>(null)
+const topEl = ref<HTMLElement | null>(null)
+let topRo: ResizeObserver | null = null
+onMounted(() => {
+  if (!topEl.value) return
+  topRo = new ResizeObserver(() => edEl.value?.style.setProperty('--ed-top-h', `${topEl.value!.offsetHeight}px`))
+  topRo.observe(topEl.value)
+})
+onBeforeUnmount(() => topRo?.disconnect())
+
 onBeforeRouteLeave(() => {
   if (dirty.value && !window.confirm('Des modifications ne sont pas enregistrées. Quitter quand même ?')) return false
+  if (dirty.value) clearStored() // left on purpose: nothing to offer back
 })
 
 /* ---------- slug follows the title until edited by hand ---------- */
@@ -105,6 +170,7 @@ async function duplicate() {
 async function remove() {
   if (!window.confirm(`Supprimer définitivement « ${draft.value.title.fr} » ?`)) return
   await api(`/api/admin/projects/${id}`, { method: 'DELETE' })
+  clearStored()
   savedJson.value = JSON.stringify(draft.value)
   toast.success('Trace supprimée')
   await navigateTo('/admin')
@@ -113,9 +179,9 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
 </script>
 
 <template>
-  <div class="ed">
+  <div ref="edEl" class="ed">
     <!-- top bar -->
-    <div class="ed-top">
+    <div ref="topEl" class="ed-top">
       <NuxtLink to="/admin" class="a-btn is-ghost is-icon" aria-label="Retour aux traces" title="Retour aux traces"><ArrowLeft /></NuxtLink>
       <div class="ed-top-title">
         <strong>{{ draft.title.fr || 'Sans titre' }}</strong>
@@ -143,6 +209,16 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
     <div class="ed-layout">
       <!-- content -->
       <section class="ed-canvas">
+        <div v-if="recovered" class="ed-restore" role="status">
+          <p>
+            <strong>Modifications non enregistrées retrouvées</strong>
+            <span class="a-hint">du {{ recoveredAt }}<template v-if="recovered.base !== savedBase"> · attention, la trace a été enregistrée depuis</template></span>
+          </p>
+          <div class="a-actions">
+            <button type="button" class="a-btn is-primary is-sm" @click="restoreDraft">Restaurer</button>
+            <button type="button" class="a-btn is-sm" @click="discardDraft">Ignorer</button>
+          </div>
+        </div>
         <AdminI18nField v-model="draft.title" label="Titre" big placeholder="Titre de la trace" />
         <div class="a-panel a-panel-pad">
           <p class="a-label ed-canvas-label">Contenu de la page · grille de 3 colonnes</p>
@@ -217,6 +293,12 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
+.ed-restore {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid var(--blue); border-radius: 6px;
+  background: color-mix(in srgb, var(--blue) 7%, #fff);
+}
+.ed-restore p { display: grid; gap: 2px; }
 .ed-top-title { flex: 1; min-width: 160px; display: grid; }
 .ed-top-title strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-ok { width: 13px; height: 13px; display: inline; vertical-align: -2px; }

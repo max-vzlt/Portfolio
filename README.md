@@ -27,12 +27,22 @@ npm run dev
 
 Au premier démarrage, le contenu de départ (`seed/` : les 4 traces de l'ancien site, avec leurs images, vidéos et le CV) est copié dans `data/`.
 
+**Compression des vidéos** : si [ffmpeg](https://ffmpeg.org) est installé (Windows : `winget install Gyan.FFmpeg`, macOS : `brew install ffmpeg`, Linux : `apt install ffmpeg`), chaque vidéo envoyée est compressée en arrière-plan (H.264, 1600 px max, environ 5 fois plus légère) avec une image d'aperçu et ses dimensions ; l'original est conservé. Les vidéos déjà présentes sont traitées au démarrage. Sans ffmpeg, elles sont servies telles quelles.
+
+## Tests
+
+```bash
+npm test
+```
+
+Construit le site puis lance les tests de bout en bout (Playwright) : accueil, thème, langue, visionneuse (clavier et glisser au doigt), référencement, images de partage, et back-office (connexion, blocs de la trace Unity, insertion de blocs, brouillon retrouvé, enregistrement). Ils tournent sur une copie temporaire du contenu de départ : `data/` n'est jamais modifié. `npm run test:e2e` relance les tests sans reconstruire. Sur GitHub, ils tournent automatiquement à chaque `git push` (onglet **Actions**).
+
 ## Le back-office (`/admin`)
 
 | Page | Ce que tu peux faire |
 | --- | --- |
 | **Traces** | Créer une trace, la masquer ou l'afficher, la dupliquer, la supprimer, changer l'ordre par glisser-déposer. **Classement des meilleurs projets** : ☆ met une trace en avant, le panneau « Classement » se réordonne par glisser-déposer ; ces traces passent en premier sur le site avec un badge « Top » et un filtre « Sélection ». **Création express** : dépose des images, une trace est créée avec la 1re en couverture et les autres en blocs. |
-| **Éditeur de trace** | Grille de 3 colonnes : ajoute des blocs (titre, texte, image, vidéo, lien, citation, séparateur), **déplace-les** avec la poignée ⠿, règle leur **taille** (largeur 1 à 3 colonnes, hauteur 1 à 4 lignes) avec les boutons ou en tirant le coin ↘, **masque** un bloc, glisse des images ou vidéos depuis ton ordinateur directement dans la grille. Catégories, couverture, résumé, taille de la carte sur l'accueil, année, outils, lien externe. `Ctrl / Cmd + S` pour enregistrer. |
+| **Éditeur de trace** | Grille de 3 colonnes : ajoute des blocs (titre, texte, image, vidéo, lien, citation, séparateur) avec la barre d'ajout (qui reste à l'écran), le **« + » sur le bord d'un bloc** (insère juste avant lui) ou la **dernière case** de la grille ; glisse des fichiers **entre deux blocs** pour les placer à cet endroit. Les modifications non enregistrées sont gardées dans le navigateur et **proposées au retour** (onglet fermé, plantage). **Déplace** les blocs avec la poignée ⠿, règle leur **taille** (largeur 1 à 3 colonnes, hauteur 1 à 4 lignes) avec les boutons ou en tirant le coin ↘, **masque** un bloc, glisse des images ou vidéos depuis ton ordinateur directement dans la grille. Catégories, couverture, résumé, taille de la carte sur l'accueil, année, outils, lien externe. `Ctrl / Cmd + S` pour enregistrer. |
 | **Accueil** | Toutes les sections de la page d'accueil au même endroit : haut de page (titre, introduction, image), Réalisations, Qui suis-je, **Ma méthode avec l'IA** (étapes : ce que je fais, ce que fait l'IA, outils), **Ce que je peux faire** (savoir-faire orientés résultats), Compétences (masquée par défaut), Contact et réseaux. Réordonne les sections par glisser-déposer, masque-les, modifie leurs textes. Un **aperçu en direct** (ordinateur, tablette, mobile) montre les changements avant l'enregistrement. L'en-tête du site suit l'ordre et la visibilité des sections. |
 | **Catégories** | Ce sont les filtres proposés aux visiteurs (ex. Développement web, Photographie, Création visuelle). Renommer, réordonner, supprimer. Une catégorie sans trace visible n'apparaît pas sur le site. |
 | **Médiathèque** | Import par glisser-déposer ou depuis l'ordinateur, texte alternatif FR/EN, suppression (avec la liste des endroits où le média est utilisé). Les images sont converties automatiquement en versions webp optimisées. |
@@ -68,6 +78,7 @@ Sans rien changer au design, le site expose des versions « machine » de son co
 | Profil public | Réglages → « Profil public » : prénom, nom, ville, école, formation, disponibilité, domaines d'expertise. Alimente les données `Person` / `ProfilePage` et la fiche « Profil en bref » de `llms.txt`. |
 | SEO | Titres et descriptions par page, Open Graph de type profil / article, `robots` (grands aperçus d'images), nom dans le titre principal (invisible), sitemap avec langues, dates et images. |
 | IndexNow | Quand une trace ou l'accueil change, Bing (qui alimente aussi la recherche de ChatGPT et Copilot), Yandex et Seznam sont prévenus automatiquement. Actif en production avec `NUXT_PUBLIC_SITE_URL` en `https://`. |
+| Images de partage | `/og/<trace>.png` et `/og/home.png` (`?lang=en`) : carte 1200 × 630 aux couleurs du site (titre, catégories, couverture en pixels ronds), utilisée par LinkedIn, Discord, X… Générée à la demande et gardée en cache dans `data/cache/og/`. |
 | `/robots.txt` | Autorise les moteurs, les assistants IA (ChatGPT Search, Claude, Perplexity…) et les robots d'entraînement. `NUXT_AI_TRAINING=false` bloque uniquement les robots d'entraînement (GPTBot, ClaudeBot, CCBot…). |
 
 Pense à remplir le texte alternatif des images dans la Médiathèque : c'est ce qui décrit une image aux outils qui ne la voient pas.
@@ -77,7 +88,8 @@ Pense à remplir le texte alternatif des images dans la Médiathèque : c'est ce
 Tout le contenu se trouve dans `data/`, qui n'est pas versionné dans git :
 
 - `data/db.json` : traces, catégories, réglages, liste des médias.
-- `data/uploads/<id>/` : fichiers originaux et versions redimensionnées.
+- `data/uploads/<id>/` : fichiers originaux, versions redimensionnées, vidéos compressées et leurs images d'aperçu.
+- `data/cache/` : images de partage générées (peut être supprimé, elles se recréent).
 
 Pour sauvegarder ou déplacer le contenu (par exemple de ton PC vers ton serveur), copie le dossier `data/`. Pour repartir du contenu de départ, supprime `data/` et relance.
 

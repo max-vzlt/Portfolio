@@ -35,6 +35,13 @@ export interface Media {
   height?: number
   /** Resized webp copies (raster images only) */
   variants?: MediaVariant[]
+  /** Videos: poster frame (webp), duration in seconds, uploaded file kept as is */
+  poster?: string
+  duration?: number
+  source?: string
+  /** Videos: ffmpeg optimisation done (or failed, not retried) */
+  videoOpt?: 'done' | 'failed'
+  videoProfile?: string
   alt: I18nText
   createdAt: string
 }
@@ -48,6 +55,9 @@ export interface PublicMedia {
   srcset?: string
   width?: number
   height?: number
+  /** Videos: poster image URL and duration (s) */
+  poster?: string
+  duration?: number
   alt: I18nText
 }
 

@@ -56,7 +56,7 @@ useSeo({
   // "Maxime Verzeletti — Développeur web & designer | Portfolio"
   title: () => `${s.value?.name || 'Maxime Verzeletti'} — ${tr(s.value?.role) || 'Portfolio'} | Portfolio`,
   description: () => tr(s.value?.seo.description) || plainText(tr(s.value?.hero.intro)),
-  image: () => media(s.value?.hero.imageId)?.url || media(data.value?.projects[0]?.coverId)?.url,
+  image: () => ogCardUrl('home', lang.value, JSON.stringify([s.value?.name, s.value?.role, s.value?.hero.imageId, s.value?.about.imageId])),
   imageAlt: () => `${s.value?.name} — ${tr(s.value?.role)}`,
   type: 'profile',
 })

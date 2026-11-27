@@ -2,6 +2,13 @@
  * Title, description, Open Graph / Twitter, robots and hreflang for a public page.
  * Nothing visible: only <head> tags read by search engines, social networks and AI tools.
  */
+/** URL of the generated share card of a page; `v` changes with the content (refreshes social caches). */
+export function ogCardUrl(page: string, lang: string, v: string) {
+  let h = 2166136261
+  for (let i = 0; i < v.length; i++) h = Math.imul(h ^ v.charCodeAt(i), 16777619)
+  return `/og/${page}.png?${lang === 'en' ? 'lang=en&' : ''}v=${(h >>> 0).toString(36)}`
+}
+
 export function useSeo(opts: {
   title: () => string
   description: () => string
@@ -22,6 +29,7 @@ export function useSeo(opts: {
     return d.length > 160 ? `${d.slice(0, 157).replace(/\s+\S*$/, '')}…` : d
   }
   const profile = computed(() => site.value?.settings.profile)
+  const isCard = () => !!opts.image?.()?.startsWith('/og/')
 
   useSeoMeta({
     title: opts.title,
@@ -36,6 +44,10 @@ export function useSeo(opts: {
     ogLocale: () => (lang.value === 'en' ? 'en_GB' : 'fr_FR'),
     ogLocaleAlternate: () => [lang.value === 'en' ? 'fr_FR' : 'en_GB'],
     ogImage: () => abs(opts.image?.()),
+    // generated share cards (server/routes/og) are always 1200 × 630 PNG
+    ogImageWidth: () => (isCard() ? 1200 : undefined),
+    ogImageHeight: () => (isCard() ? 630 : undefined),
+    ogImageType: () => (isCard() ? 'image/png' : undefined),
     ogImageAlt: () => opts.imageAlt?.() || opts.title(),
     profileFirstName: () => (opts.type === 'profile' ? profile.value?.givenName : undefined),
     profileLastName: () => (opts.type === 'profile' ? profile.value?.familyName : undefined),

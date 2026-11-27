@@ -8,5 +8,7 @@ export default defineEventHandler(async (event) => {
   await mutateDB((db) => {
     db.media.push(...stored)
   })
+  // videos: compressed in the background (ffmpeg), the original is served meanwhile
+  for (const m of stored) if (m.kind === 'video') queueVideo(m.id)
   return stored.map((m) => ({ ...toPublicMedia(m), originalName: m.originalName, size: m.size, createdAt: m.createdAt, usage: [] }))
 })

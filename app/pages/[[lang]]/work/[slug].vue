@@ -48,7 +48,7 @@ useSeo({
   // "Prototype Unity — Game Dev | Maxime Verzeletti"
   title: () => `${tr(p.value.title)}${cats.value.length ? ` — ${cats.value[0]}` : ''} | ${site.value?.settings.name || 'Maxime Verzeletti'}`,
   description: () => plainText(tr(p.value.summary)) || plainText(tr(p.value.blocks.find((b) => b.type === 'text')?.text)),
-  image: () => cover.value?.url,
+  image: () => ogCardUrl(p.value.slug, lang.value, p.value.updatedAt || ''),
   imageAlt: () => tr(cover.value?.alt) || tr(p.value.title),
   type: 'article',
   modified: () => p.value.updatedAt,

@@ -51,6 +51,7 @@ export const ui = {
     'media.close': 'Fermer',
     'media.play': 'Lire la vidéo',
     'media.open': 'Afficher en grand',
+    'media.viewer': 'Visionneuse',
   },
   en: {
     'nav.work': 'Work',
@@ -103,6 +104,7 @@ export const ui = {
     'media.close': 'Close',
     'media.play': 'Play video',
     'media.open': 'View larger',
+    'media.viewer': 'Viewer',
   },
 } as const
 

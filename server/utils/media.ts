@@ -118,6 +118,8 @@ export function toPublicMedia(m: Media): PublicMedia {
     height: m.height,
     alt: m.alt,
   }
+  if (m.poster) out.poster = base + m.poster
+  if (m.duration) out.duration = Math.round(m.duration * 10) / 10
   if (m.variants?.length) {
     const sorted = [...m.variants].sort((a, b) => a.width - b.width)
     out.url = base + sorted[sorted.length - 1]!.file

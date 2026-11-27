@@ -37,6 +37,10 @@ export default defineNuxtConfig({
     mymemoryEmail: '',
     // false = block the crawlers that train AI models (search / assistant bots stay allowed)
     aiTraining: 'true',
+    // ffmpeg binary used to compress uploaded videos (default: "ffmpeg" on the PATH)
+    ffmpegPath: '',
+    // false = never compress videos (they are served as uploaded)
+    videoOptimize: 'true',
     public: {
       siteUrl: '',
     },

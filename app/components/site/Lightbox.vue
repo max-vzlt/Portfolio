@@ -7,11 +7,113 @@ const { lock } = useSmoothScroll()
 const { t, tr } = useI18n()
 const current = computed(() => (index.value >= 0 ? items.value[index.value] : null))
 
+const root = ref<HTMLElement | null>(null)
+const closeBtn = ref<HTMLButtonElement | null>(null)
+
 function onKey(e: KeyboardEvent) {
   if (!current.value) return
   if (e.key === 'Escape') close()
   if (e.key === 'ArrowRight') move(1)
   if (e.key === 'ArrowLeft') move(-1)
+  if (e.key === 'Tab') trapTab(e)
+}
+
+/* ---------------------------------------------------------- keyboard focus
+   Focus moves into the viewer when it opens, Tab cycles inside it, and goes
+   back to the thumbnail (or whatever opened it) when it closes. */
+let opener: HTMLElement | null = null
+function trapTab(e: KeyboardEvent) {
+  const el = root.value
+  if (!el) return
+  const list = [...el.querySelectorAll<HTMLElement>('button, [href], video[controls], [tabindex]:not([tabindex="-1"])')].filter((x) => !x.hasAttribute('disabled') && x.offsetParent !== null)
+  if (!list.length) return
+  const first = list[0]!
+  const lastEl = list[list.length - 1]!
+  const active = document.activeElement as HTMLElement | null
+  if (e.shiftKey && (active === first || !el.contains(active))) {
+    e.preventDefault()
+    lastEl.focus()
+  } else if (!e.shiftKey && (active === lastEl || !el.contains(active))) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+function restoreFocus() {
+  const src = sourceEl(last)
+  const target = (src?.matches('button') ? src : src?.querySelector<HTMLElement>('.vid-zoom, button')) || opener
+  if (target && document.contains(target)) target.focus({ preventScroll: true })
+  opener = null
+}
+
+/* ------------------------------------------------------------- touch
+   On a phone: swipe left / right to change, swipe down to close. The media
+   follows the finger (the `translate` property, which adds to the change
+   and close animations that drive `transform`). */
+const drag = { on: false, id: -1, x0: 0, y0: 0, t0: 0, dx: 0, dy: 0, axis: '' as '' | 'x' | 'y', moved: false }
+const liveMedia = () => root.value?.querySelector<HTMLElement>('.lb-media:not([class*="-leave-"])') || null
+function onDown(e: PointerEvent) {
+  if (e.pointerType === 'mouse' || !current.value || (e.target as HTMLElement).closest('video, button')) return
+  Object.assign(drag, { on: true, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0, axis: '', moved: false })
+  try {
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  } catch {}
+}
+function onMove(e: PointerEvent) {
+  if (!drag.on || e.pointerId !== drag.id) return
+  const dx = e.clientX - drag.x0
+  const dy = e.clientY - drag.y0
+  if (!drag.axis && Math.hypot(dx, dy) > 10) drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
+  if (!drag.axis) return
+  drag.moved = true
+  const m = liveMedia()
+  if (drag.axis === 'x') {
+    drag.dx = items.value.length > 1 ? dx : dx * 0.25
+    if (m) m.style.translate = `${drag.dx}px 0px`
+  } else {
+    drag.dy = dy > 0 ? dy : dy * 0.2
+    if (m) m.style.translate = `0px ${drag.dy}px`
+    const k = Math.max(0, Math.min(1, drag.dy / 420))
+    if (root.value) root.value.style.setProperty('--lb-fade', String(1 - k * 0.75))
+  }
+}
+function settle(m: HTMLElement | null) {
+  if (m) {
+    m.style.transition = 'translate 0.4s cubic-bezier(0.22, 1, 0.36, 1)'
+    m.style.translate = '0px 0px'
+    setTimeout(() => (m.style.transition = ''), 420)
+  }
+  root.value?.style.removeProperty('--lb-fade')
+}
+function onUp(e: PointerEvent) {
+  if (!drag.on || e.pointerId !== drag.id) return
+  drag.on = false
+  const dt = Math.max(1, performance.now() - drag.t0)
+  const m = liveMedia()
+  if (drag.axis === 'x' && items.value.length > 1 && (Math.abs(drag.dx) > 70 || Math.abs(drag.dx) / dt > 0.45)) {
+    // the leaving media keeps its offset, the change animation carries on from there
+    move(drag.dx < 0 ? 1 : -1)
+  } else if (drag.axis === 'y' && (drag.dy > 110 || drag.dy / dt > 0.55)) {
+    close()
+  } else settle(m)
+  setTimeout(() => (drag.moved = false), 0)
+}
+function onBackdrop() {
+  if (!drag.moved) close()
+}
+
+/* ---------------------------------------------- preload the neighbours */
+function preload(i: number) {
+  const it = items.value[(i + items.value.length) % items.value.length]
+  if (!it) return
+  if (it.media.kind === 'image') {
+    const im = new Image()
+    im.decoding = 'async'
+    if (it.media.srcset) {
+      im.sizes = '100vw'
+      im.srcset = it.media.srcset
+    }
+    im.src = it.media.url
+  } else if (it.media.poster) new Image().src = it.media.poster
 }
 
 /* ---------------------------------------------------------------- sizing
@@ -54,8 +156,14 @@ watch(current, (v, old) => {
     last = v
     remember(v)
   }
+  if (v && !old && import.meta.client) opener = document.activeElement as HTMLElement | null
   if (!!v !== !!old) lock(!!v)
 }, { immediate: true, flush: 'pre' })
+watch(index, (i) => {
+  if (i < 0 || items.value.length < 2 || import.meta.server) return
+  preload(i + 1)
+  preload(i - 1)
+})
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
@@ -120,16 +228,23 @@ function animateBox(el: HTMLElement, opening: boolean, done: () => void) {
   }
   Promise.all(anims.map((a) => a.finished)).then(done, done)
 }
-const onEnter = (el: Element, done: () => void) => animateBox(el as HTMLElement, true, done)
-const onLeave = (el: Element, done: () => void) => animateBox(el as HTMLElement, false, done)
+const onEnter = (el: Element, done: () => void) => {
+  closeBtn.value?.focus({ preventScroll: true })
+  animateBox(el as HTMLElement, true, done)
+}
+const onLeave = (el: Element, done: () => void) =>
+  animateBox(el as HTMLElement, false, () => {
+    done()
+    restoreFocus()
+  })
 </script>
 
 <template>
   <Transition :css="false" @enter="onEnter" @leave="onLeave">
-    <div v-if="current" class="lightbox tone-blue" role="dialog" aria-modal="true" data-lenis-prevent @click.self="close">
+    <div v-if="current" ref="root" class="lightbox tone-blue" role="dialog" aria-modal="true" :aria-label="t('media.viewer')" data-lenis-prevent @click.self="onBackdrop">
       <!-- halftone gradient behind the media -->
       <div class="lb-ambient" aria-hidden="true"><SiteHalftone /></div>
-      <div class="lb-frame" @click.self="close">
+      <div class="lb-frame" @click.self="onBackdrop" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onUp">
         <Transition :name="dir > 0 ? 'lb-next' : 'lb-prev'">
         <video
           v-if="current.media.kind === 'video'"
@@ -155,19 +270,19 @@ const onLeave = (el: Element, done: () => void) => animateBox(el as HTMLElement,
           :height="current.media.height"
           :alt="tr(current.media.alt) || current.caption || ''"
           decoding="async"
-          @click.self="close"
+          draggable="false"
         >
         </Transition>
       </div>
       <div class="lb-bar">
-        <p class="label lb-count">
+        <p class="label lb-count" aria-live="polite">
           <Transition :name="dir > 0 ? 'lb-num-next' : 'lb-num-prev'" mode="out-in"><span :key="index" class="lb-num">{{ String(index + 1).padStart(2, '0') }}</span></Transition>
           / {{ String(items.length).padStart(2, '0') }}<span v-if="current.caption"> — {{ current.caption }}</span>
         </p>
         <div class="lb-actions">
           <button v-if="items.length > 1" type="button" class="btn btn-ghost" :aria-label="t('project.prev')" @click="move(-1)"><ArrowLeft /></button>
           <button v-if="items.length > 1" type="button" class="btn btn-ghost" :aria-label="t('project.next')" @click="move(1)"><ArrowRight /></button>
-          <button type="button" class="btn btn-solid" @click="close"><X /> {{ t('media.close') }}</button>
+          <button ref="closeBtn" type="button" class="btn btn-solid" @click="close"><X /> {{ t('media.close') }}</button>
         </div>
       </div>
     </div>
@@ -189,7 +304,10 @@ const onLeave = (el: Element, done: () => void) => animateBox(el as HTMLElement,
 }
 .lb-ambient { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .lightbox.tone-blue { background: var(--lb-bg); }
-.lb-frame { position: relative; min-height: 0; container-type: size; }
+.lb-frame { position: relative; min-height: 0; container-type: size; touch-action: pinch-zoom; }
+/* swipe down to close: the backdrop lets the page show through */
+.lightbox { background: color-mix(in srgb, var(--lb-bg) calc(var(--lb-fade, 1) * 100%), transparent) !important; }
+.lightbox .lb-ambient, .lightbox .lb-bar { opacity: var(--lb-fade, 1); }
 /* contain box from the aspect ratio (never larger than the original image) */
 .lb-media {
   --w: min(100cqw, 100cqh * var(--ar, 1.5), var(--nw, 100cqw));

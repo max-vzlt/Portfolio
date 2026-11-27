@@ -70,6 +70,7 @@ async function main() {
       entry.srcset = urls.join(', ')
     } else {
       entry.url = await copy(m, m.file)
+      if (m.poster) entry.poster = await copy(m, m.poster)
     }
     media[m.id] = entry
   }

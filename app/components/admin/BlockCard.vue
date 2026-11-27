@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import {
-  GripVertical, Eye, EyeOff, Copy, Trash2, Heading, Type, Image as ImageIcon, Video, Link2, Quote, Minus, Images, Upload, MoveDiagonal2,
+  GripVertical, Eye, EyeOff, Copy, Trash2, Heading, Type, Image as ImageIcon, Video, Link2, Quote, Minus, Images, Upload, MoveDiagonal2, Plus,
 } from 'lucide-vue-next'
 import type { Block, ImageEffect } from '#shared/types'
 
 const block = defineModel<Block>({ required: true })
-const emit = defineEmits<{ remove: []; duplicate: [] }>()
+const emit = defineEmits<{ remove: []; duplicate: []; insert: [e: MouseEvent] }>()
 const map = useMediaMap()
 const { upload } = useUpload()
 const metrics = inject<() => { colW: number; rowH: number; gap: number; cols: number }>('grid-metrics')
@@ -124,7 +124,7 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
         <AdminDropzone class="bk-media" :accept="block.type === 'video' ? 'video/*' : 'image/*,video/*'" :multiple="false" :clickable="!m" @files="onFiles">
           <template v-if="m">
             <DotImage v-if="m.kind === 'image'" :media="m" :effect="effect" :fit="fit" sizes="400px" :seed="block.id" />
-            <video v-else :src="`${m.url}#t=1`" muted playsinline preload="metadata" class="bk-vid" :class="{ 'is-duo': effect === 'duotone', 'is-contain': fit === 'contain' }" />
+            <video v-else :src="m.poster ? m.url : `${m.url}#t=1`" :poster="m.poster" muted playsinline preload="metadata" class="bk-vid" :class="{ 'is-duo': effect === 'duotone', 'is-contain': fit === 'contain' }" />
           </template>
           <div v-else class="bk-media-empty">
             <Upload /> <span>Glisser une {{ block.type === 'video' ? 'vidéo' : 'image' }} ou cliquer</span>
@@ -149,6 +149,8 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
       <AdminSeg v-model="row" label="Hauteur" :options="[{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }]" />
     </div>
     <button type="button" class="bk-resize" title="Glisser pour redimensionner" aria-label="Redimensionner" @pointerdown="startResize"><MoveDiagonal2 /></button>
+    <!-- insert a block just before this one -->
+    <button type="button" class="bk-insert" title="Insérer un bloc ici" aria-label="Insérer un bloc avant celui-ci" @click="emit('insert', $event)"><Plus /></button>
   </div>
 </template>
 
@@ -194,6 +196,17 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 }
 .bk-resize svg { width: 13px; height: 13px; }
 .bk:hover .bk-resize, .bk.is-resizing .bk-resize { opacity: 1; }
+.bk-insert {
+  position: absolute; z-index: 5; top: 50%; left: calc(-1 * var(--bc-gap, 12px) / 2 - 12px);
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 1.5px solid #fff; border-radius: 50%; background: var(--blue); color: #fff;
+  box-shadow: 0 4px 12px -4px rgba(9, 11, 208, .6);
+  opacity: 0; transform: translateY(-50%) scale(.6); transition: opacity .18s, transform .25s var(--ease);
+}
+.bk-insert svg { width: 14px; height: 14px; stroke-width: 2.2; }
+.bk:hover .bk-insert, .bk-insert:focus-visible { opacity: 1; transform: translateY(-50%) scale(1); }
+.bk-insert:hover { transform: translateY(-50%) scale(1.12); }
+.bk.bk-ghost .bk-insert, .bk.bk-drag .bk-insert { display: none; }
 
 .bk-media { position: relative; flex: 1; min-height: 110px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--blue) 5%, #fff); border: 1.5px dashed transparent; }
 .bk-media.is-over { border-color: var(--blue); }
@@ -211,5 +224,6 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 
 @media (hover: none) {
   .bk-resize, .bk-media-actions { opacity: 1; }
+  .bk-insert { opacity: 1; transform: translateY(-50%) scale(.9); }
 }
 </style>

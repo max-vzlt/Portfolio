@@ -26,3 +26,7 @@ logs
 
 # Static export for the claude.ai artifact
 /.artifact
+
+# Test reports
+/test-results
+/playwright-report
