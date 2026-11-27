@@ -1,11 +1,32 @@
 <script setup lang="ts">
 import {
-  GripVertical, Eye, EyeOff, Copy, Trash2, Heading, Type, Image as ImageIcon, Video, Link2, Quote, Minus, Images, Upload, MoveDiagonal2,
+  GripVertical, Eye, EyeOff, Copy, Trash2, Heading, Type, Image as ImageIcon, Video, Link2, Quote, Minus, Images, Upload, MoveDiagonal2, Plus,
 } from 'lucide-vue-next'
-import type { Block, ImageEffect } from '#shared/types'
+import type { Block, BlockType, ImageEffect } from '#shared/types'
 
 const block = defineModel<Block>({ required: true })
-const emit = defineEmits<{ remove: []; duplicate: [] }>()
+defineProps<{ tools?: { type: BlockType; label: string; icon: any }[] }>()
+const emit = defineEmits<{ remove: []; duplicate: []; insert: [type: BlockType] }>()
+
+/* "+" menu: insert a new block right after this one */
+const adding = ref(false)
+const addWrap = ref<HTMLElement | null>(null)
+function closeAdd(e: Event) {
+  if (e instanceof KeyboardEvent ? e.key === 'Escape' : !addWrap.value?.contains(e.target as Node)) adding.value = false
+}
+watch(adding, (on) => {
+  const fn = on ? document.addEventListener : document.removeEventListener
+  fn.call(document, 'pointerdown', closeAdd, true)
+  fn.call(document, 'keydown', closeAdd, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeAdd, true)
+  document.removeEventListener('keydown', closeAdd, true)
+})
+function insert(type: BlockType) {
+  adding.value = false
+  emit('insert', type)
+}
 const map = useMediaMap()
 const { upload } = useUpload()
 const metrics = inject<() => { colW: number; rowH: number; gap: number; cols: number }>('grid-metrics')
@@ -87,6 +108,13 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
       <span class="bk-type"><component :is="info.icon" /> {{ info.label }}</span>
       <span class="bk-size a-badge" :title="`${block.col} colonne(s) × ${block.row} ligne(s)`">{{ block.col }}×{{ block.row }}</span>
       <span class="bk-spacer" />
+      <span v-if="tools?.length" ref="addWrap" class="bk-add">
+        <button type="button" class="a-btn is-icon is-sm is-ghost" :class="{ 'is-on': adding }" title="Ajouter un bloc juste après" aria-label="Ajouter un bloc juste après" :aria-expanded="adding" @click="adding = !adding"><Plus /></button>
+        <div v-if="adding" class="bk-add-menu" role="menu">
+          <p class="a-label">Ajouter après</p>
+          <button v-for="t in tools" :key="t.type" type="button" role="menuitem" @click="insert(t.type)"><component :is="t.icon" /> {{ t.label }}</button>
+        </div>
+      </span>
       <button type="button" class="a-btn is-icon is-sm is-ghost" :title="block.visible ? 'Masquer ce bloc' : 'Afficher ce bloc'" @click="set('visible', !block.visible)">
         <Eye v-if="block.visible" /><EyeOff v-else />
       </button>
@@ -182,6 +210,22 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 .bk-handle svg, .bk-type svg { width: 15px; height: 15px; }
 .bk-type { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .bk-spacer { flex: 1; }
+.bk-add { position: relative; }
+.bk-add .is-on { background: var(--blue); color: #fff; }
+.bk-add-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 40;
+  display: grid; min-width: 170px; padding: 6px;
+  background: #fff; border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 18px 40px -20px rgba(9, 11, 208, .45);
+}
+.bk-add-menu .a-label { padding: 2px 8px 6px; }
+.bk-add-menu button {
+  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px;
+  border: 0; border-radius: 3px; background: none; color: var(--blue-deep); font-size: 13px; text-align: left;
+}
+.bk-add-menu button:hover, .bk-add-menu button:focus-visible { background: color-mix(in srgb, var(--blue) 9%, transparent); color: var(--blue); }
+.bk-add-menu svg { width: 15px; height: 15px; }
+.bk:has(.bk-add-menu) { z-index: 25; }
 .bk-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 0; }
 .bk-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 10px 8px; border-top: 1px dashed var(--line); }
 .bk-foot .a-label { font-size: 9.5px; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowUpRight, ArrowRight, EyeOff } from 'lucide-vue-next'
+import { ArrowLeft, ArrowUpRight, ArrowRight, EyeOff, Radio } from 'lucide-vue-next'
 import type { ProjectPayload } from '#shared/types'
 import type { LightboxItem } from '~/composables/useLightbox'
 
@@ -18,6 +18,25 @@ const { data, error } = await useFetch<ProjectPayload>(() => `/api/projects/${ro
 })
 if (error.value || !data.value) {
   throw createError({ statusCode: 404, statusMessage: 'Projet introuvable', fatal: true })
+}
+
+// Live preview: while the trace is open in the editor, show its draft as it is typed.
+const live = ref<'off' | 'saved' | 'draft'>('off')
+if (preview.value) {
+  useLivePreviewReceiver(
+    () => data.value?.project.id,
+    (msg) => {
+      if (!data.value) return
+      data.value = {
+        ...data.value,
+        project: { ...msg.project, blocks: msg.project.blocks.filter((b) => b.visible) },
+        categories: msg.categories,
+        media: { ...data.value.media, ...msg.media },
+      }
+      live.value = msg.dirty ? 'draft' : 'saved'
+    },
+    () => (live.value = 'off'),
+  )
 }
 
 const p = computed(() => data.value!.project)
@@ -78,7 +97,10 @@ useMarkdownAlternate(() => `${lang.value === 'en' ? '/en' : ''}/work/${p.value.s
 
 <template>
   <article v-if="data" class="project">
-    <p v-if="!p.visible" class="preview-banner label"><EyeOff aria-hidden="true" /> {{ t('project.preview') }}</p>
+    <p v-if="live !== 'off'" class="preview-banner label" aria-live="polite">
+      <Radio aria-hidden="true" /> {{ live === 'draft' ? t('project.liveDraft') : t('project.live') }}<template v-if="!p.visible"> · {{ t('project.hidden') }}</template>
+    </p>
+    <p v-else-if="!p.visible" class="preview-banner label"><EyeOff aria-hidden="true" /> {{ t('project.preview') }}</p>
 
     <!-- ===================================================== HEAD -->
     <header class="proj-hero tone-blue">

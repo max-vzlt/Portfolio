@@ -72,6 +72,15 @@ Sans rien changer au design, le site expose des versions « machine » de son co
 
 Pense à remplir le texte alternatif des images dans la Médiathèque : c'est ce qui décrit une image aux outils qui ne la voient pas.
 
+## Connecteur Claude (MCP)
+
+Le site expose un serveur MCP à l'adresse `/mcp/<jeton>`. Ajouté comme connecteur personnalisé dans Claude (**Paramètres → Connecteurs**), il permet de créer ou de modifier une trace depuis n'importe quelle conversation, avec une mise en page automatique sur la grille de 3 colonnes. Les images passées par URL publique sont importées dans la médiathèque.
+
+- Activation et adresse : back-office → **Réglages → Connecteur Claude**. Le jeton peut aussi être fixé avec `NUXT_MCP_TOKEN`.
+- Outils : `portfolio_overview`, `get_trace`, `create_trace`, `update_trace`, `upload_media`.
+- Les traces créées arrivent masquées (brouillon) : relis-les dans le back-office avant de publier.
+- Le site doit être en ligne en https : Claude ne peut pas joindre `localhost`.
+
 ## Les données
 
 Tout le contenu se trouve dans `data/`, qui n'est pas versionné dans git :

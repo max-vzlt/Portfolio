@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Save, ExternalLink, Languages, LoaderCircle, Copy, Trash2, Plus, Check } from 'lucide-vue-next'
+import { ArrowLeft, Save, ExternalLink, Languages, LoaderCircle, Copy, Trash2, Plus, Check, Undo2, Redo2 } from 'lucide-vue-next'
 import type { Category, I18nText, Lang, Project, PublicMedia } from '#shared/types'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -22,6 +22,18 @@ const dirty = computed(() => JSON.stringify(draft.value) !== savedJson.value)
 const saving = ref(false)
 const savedFlash = ref(false)
 
+/* ---------- undo / redo ---------- */
+const history = useUndo(draft)
+function undo() {
+  if (!history.undo()) toast.success('Rien à annuler')
+}
+function redo() {
+  if (!history.redo()) toast.success('Rien à rétablir')
+}
+
+/* ---------- live preview: open preview tabs follow the draft ---------- */
+useLivePreviewSender(() => ({ project: draft.value, media: map, categories: categories.value, dirty: dirty.value }))
+
 async function save() {
   if (saving.value) return
   saving.value = true
@@ -29,6 +41,7 @@ async function save() {
     const out = await api<Project>(`/api/admin/projects/${id}`, { method: 'PUT', body: draft.value })
     draft.value = structuredClone(out)
     savedJson.value = JSON.stringify(out)
+    history.rebase()
     savedFlash.value = true
     setTimeout(() => (savedFlash.value = false), 1600)
   } finally {
@@ -38,19 +51,36 @@ async function save() {
 
 /* ---------- keyboard + leave guards ---------- */
 function onKey(e: KeyboardEvent) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+  const key = e.key.toLowerCase()
+  if (key === 's') {
     e.preventDefault()
     save()
+  } else if (key === 'z' || key === 'y') {
+    // Our history covers every field of the trace (text included), so it replaces the browser's own undo.
+    const target = e.target as HTMLElement | null
+    if (target?.closest('[data-own-undo]')) return
+    e.preventDefault()
+    if (key === 'y' || e.shiftKey) redo()
+    else undo()
   }
 }
 const beforeUnload = (e: BeforeUnloadEvent) => {
   if (dirty.value) e.preventDefault()
 }
+const top = ref<HTMLElement | null>(null)
+const topH = ref(60)
+let topObserver: ResizeObserver | null = null
 onMounted(() => {
+  if (top.value) {
+    topObserver = new ResizeObserver(() => (topH.value = top.value?.offsetHeight || 60))
+    topObserver.observe(top.value)
+  }
   window.addEventListener('keydown', onKey)
   window.addEventListener('beforeunload', beforeUnload)
 })
 onBeforeUnmount(() => {
+  topObserver?.disconnect()
   window.removeEventListener('keydown', onKey)
   window.removeEventListener('beforeunload', beforeUnload)
 })
@@ -113,9 +143,9 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
 </script>
 
 <template>
-  <div class="ed">
+  <div class="ed" :style="{ '--ed-top-h': `${topH}px` }">
     <!-- top bar -->
-    <div class="ed-top">
+    <div ref="top" class="ed-top">
       <NuxtLink to="/admin" class="a-btn is-ghost is-icon" aria-label="Retour aux traces" title="Retour aux traces"><ArrowLeft /></NuxtLink>
       <div class="ed-top-title">
         <strong>{{ draft.title.fr || 'Sans titre' }}</strong>
@@ -133,7 +163,11 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
           <span class="ed-hide-sm">Traduire en anglais</span>
           <span v-if="missingEn" class="a-badge">{{ missingEn }}</span>
         </button>
-        <a :href="previewUrl" target="_blank" class="a-btn" title="Aperçu (version enregistrée)"><ExternalLink /> <span class="ed-hide-sm">Aperçu</span></a>
+        <span class="a-seg ed-history">
+          <button type="button" :disabled="!history.canUndo.value" title="Annuler (Ctrl / Cmd + Z)" aria-label="Annuler" @click="undo"><Undo2 /></button>
+          <button type="button" :disabled="!history.canRedo.value" title="Rétablir (Ctrl / Cmd + Maj + Z)" aria-label="Rétablir" @click="redo"><Redo2 /></button>
+        </span>
+        <a :href="previewUrl" target="_blank" class="a-btn" title="Aperçu en direct : suit tes modifications, même non enregistrées"><ExternalLink /> <span class="ed-hide-sm">Aperçu</span></a>
         <button type="button" class="a-btn is-primary" :disabled="saving || !dirty" title="Ctrl / Cmd + S" @click="save">
           <LoaderCircle v-if="saving" class="spin" /><Save v-else /> Enregistrer
         </button>
@@ -170,7 +204,7 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
             </button>
           </div>
           <form class="a-row" @submit.prevent="addCat">
-            <input v-model="newCat" class="a-input ed-newcat" placeholder="Nouvelle catégorie">
+            <input v-model="newCat" class="a-input ed-newcat" placeholder="Nouvelle catégorie" data-own-undo>
             <button type="submit" class="a-btn is-sm" :disabled="!newCat.trim()"><Plus /> Créer</button>
           </form>
         </div>
@@ -219,6 +253,9 @@ const previewUrl = computed(() => `/work/${JSON.parse(savedJson.value).slug}?pre
 }
 .ed-top-title { flex: 1; min-width: 160px; display: grid; }
 .ed-top-title strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-history button { width: 34px; height: 32px; display: grid; place-items: center; }
+.ed-history button:disabled { opacity: .35; cursor: default; }
+.ed-history svg { width: 15px; height: 15px; }
 .ed-ok { width: 13px; height: 13px; display: inline; vertical-align: -2px; }
 .ed-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; padding: 20px clamp(16px, 3vw, 40px) 100px; max-width: 1700px; }
 .ed-canvas { display: grid; gap: 16px; min-width: 0; }
