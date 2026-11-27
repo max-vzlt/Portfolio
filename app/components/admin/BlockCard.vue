@@ -2,10 +2,35 @@
 import {
   GripVertical, Eye, EyeOff, Copy, Trash2, Heading, Type, Image as ImageIcon, Video, Link2, Quote, Minus, Images, Upload, MoveDiagonal2, Plus,
 } from 'lucide-vue-next'
-import type { Block, ImageEffect } from '#shared/types'
+import type { Block, BlockType, ImageEffect } from '#shared/types'
 
 const block = defineModel<Block>({ required: true })
-const emit = defineEmits<{ remove: []; duplicate: []; insert: [e: MouseEvent] }>()
+defineProps<{ tools?: { type: BlockType; label: string; icon: any }[] }>()
+const emit = defineEmits<{ remove: []; duplicate: []; insert: [type: BlockType]; insertFiles: [] }>()
+
+/* "+" menu: insert a new block right after this one */
+const adding = ref(false)
+const addWrap = ref<HTMLElement | null>(null)
+function closeAdd(e: Event) {
+  if (e instanceof KeyboardEvent ? e.key === 'Escape' : !addWrap.value?.contains(e.target as Node)) adding.value = false
+}
+watch(adding, (on) => {
+  const fn = on ? document.addEventListener : document.removeEventListener
+  fn.call(document, 'pointerdown', closeAdd, true)
+  fn.call(document, 'keydown', closeAdd, true)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', closeAdd, true)
+  document.removeEventListener('keydown', closeAdd, true)
+})
+function insert(type: BlockType) {
+  adding.value = false
+  emit('insert', type)
+}
+function insertFiles() {
+  adding.value = false
+  emit('insertFiles')
+}
 const map = useMediaMap()
 const { upload } = useUpload()
 const metrics = inject<() => { colW: number; rowH: number; gap: number; cols: number }>('grid-metrics')
@@ -87,6 +112,14 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
       <span class="bk-type"><component :is="info.icon" /> {{ info.label }}</span>
       <span class="bk-size a-badge" :title="`${block.col} colonne(s) × ${block.row} ligne(s)`">{{ block.col }}×{{ block.row }}</span>
       <span class="bk-spacer" />
+      <span v-if="tools?.length" ref="addWrap" class="bk-add">
+        <button type="button" class="a-btn is-icon is-sm is-ghost" :class="{ 'is-on': adding }" title="Ajouter un bloc juste après" aria-label="Ajouter un bloc juste après" :aria-expanded="adding" @click="adding = !adding"><Plus /></button>
+        <div v-if="adding" class="bk-add-menu" role="menu">
+          <p class="a-label">Ajouter après</p>
+          <button v-for="t in tools" :key="t.type" type="button" role="menuitem" @click="insert(t.type)"><component :is="t.icon" /> {{ t.label }}</button>
+          <button type="button" role="menuitem" @click="insertFiles"><Upload /> Fichiers…</button>
+        </div>
+      </span>
       <button type="button" class="a-btn is-icon is-sm is-ghost" :title="block.visible ? 'Masquer ce bloc' : 'Afficher ce bloc'" @click="set('visible', !block.visible)">
         <Eye v-if="block.visible" /><EyeOff v-else />
       </button>
@@ -149,8 +182,6 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
       <AdminSeg v-model="row" label="Hauteur" :options="[{ value: 1, label: '1' }, { value: 2, label: '2' }, { value: 3, label: '3' }, { value: 4, label: '4' }]" />
     </div>
     <button type="button" class="bk-resize" title="Glisser pour redimensionner" aria-label="Redimensionner" @pointerdown="startResize"><MoveDiagonal2 /></button>
-    <!-- insert a block just before this one -->
-    <button type="button" class="bk-insert" title="Insérer un bloc ici" aria-label="Insérer un bloc avant celui-ci" @click="emit('insert', $event)"><Plus /></button>
   </div>
 </template>
 
@@ -184,6 +215,22 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 .bk-handle svg, .bk-type svg { width: 15px; height: 15px; }
 .bk-type { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
 .bk-spacer { flex: 1; }
+.bk-add { position: relative; }
+.bk-add .is-on { background: var(--blue); color: #fff; }
+.bk-add-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 40;
+  display: grid; min-width: 170px; padding: 6px;
+  background: #fff; border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 18px 40px -20px rgba(9, 11, 208, .45);
+}
+.bk-add-menu .a-label { padding: 2px 8px 6px; }
+.bk-add-menu button {
+  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px;
+  border: 0; border-radius: 3px; background: none; color: var(--blue-deep); font-size: 13px; text-align: left;
+}
+.bk-add-menu button:hover, .bk-add-menu button:focus-visible { background: color-mix(in srgb, var(--blue) 9%, transparent); color: var(--blue); }
+.bk-add-menu svg { width: 15px; height: 15px; }
+.bk:has(.bk-add-menu) { z-index: 25; }
 .bk-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 0; }
 .bk-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 6px 10px 8px; border-top: 1px dashed var(--line); }
 .bk-foot .a-label { font-size: 9.5px; }
@@ -196,17 +243,6 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 }
 .bk-resize svg { width: 13px; height: 13px; }
 .bk:hover .bk-resize, .bk.is-resizing .bk-resize { opacity: 1; }
-.bk-insert {
-  position: absolute; z-index: 5; top: 50%; left: calc(-1 * var(--bc-gap, 12px) / 2 - 12px);
-  display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
-  border: 1.5px solid #fff; border-radius: 50%; background: var(--blue); color: #fff;
-  box-shadow: 0 4px 12px -4px rgba(9, 11, 208, .6);
-  opacity: 0; transform: translateY(-50%) scale(.6); transition: opacity .18s, transform .25s var(--ease);
-}
-.bk-insert svg { width: 14px; height: 14px; stroke-width: 2.2; }
-.bk:hover .bk-insert, .bk-insert:focus-visible { opacity: 1; transform: translateY(-50%) scale(1); }
-.bk-insert:hover { transform: translateY(-50%) scale(1.12); }
-.bk.bk-ghost .bk-insert, .bk.bk-drag .bk-insert { display: none; }
 
 .bk-media { position: relative; flex: 1; min-height: 110px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--blue) 5%, #fff); border: 1.5px dashed transparent; }
 .bk-media.is-over { border-color: var(--blue); }
@@ -224,6 +260,5 @@ const effects: { value: ImageEffect; label: string; title: string }[] = [
 
 @media (hover: none) {
   .bk-resize, .bk-media-actions { opacity: 1; }
-  .bk-insert { opacity: 1; transform: translateY(-50%) scale(.9); }
 }
 </style>

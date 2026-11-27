@@ -39,19 +39,19 @@ test.describe('back-office', () => {
     expect(overlaps).toEqual([])
   })
 
-  test('insérer un bloc avec « + » et depuis la dernière case', async ({ page }) => {
+  test('insérer un bloc avec « + » (après un bloc) et depuis la dernière case', async ({ page }) => {
     await login(page)
     await openUnity(page)
     const before = await blockIds(page)
+    // "+" in the bar of a block: inserts right after it
     const card = page.locator(`.bk[data-id="${before[3]}"]`)
     await card.scrollIntoViewIfNeeded()
-    await card.hover()
-    await card.locator('.bk-insert').click()
-    await page.locator('.bc-menu-item', { hasText: 'Citation' }).click()
+    await card.locator('.bk-add .a-btn').click()
+    await card.locator('.bk-add-menu button', { hasText: 'Citation' }).click()
     const after = await blockIds(page)
     expect(after).toHaveLength(before.length + 1)
-    await expect(page.locator(`.bk[data-id="${after[3]}"]`)).toHaveClass(/bk-quote/)
-    expect(after[4]).toBe(before[3])
+    expect(after[3]).toBe(before[3])
+    await expect(page.locator(`.bk[data-id="${after[4]}"]`)).toHaveClass(/bk-quote/)
     await page.locator('.bc-end-btn', { hasText: 'Titre' }).click()
     const end = await blockIds(page)
     await expect(page.locator(`.bk[data-id="${end.at(-1)}"]`)).toHaveClass(/bk-heading/)
@@ -76,6 +76,31 @@ test.describe('back-office', () => {
     await page.locator('.ed-restore .is-primary').click()
     await expect(page.locator('.bc-grid > .bk')).toHaveCount(24)
     await expect(page.locator('.ed-top-title')).toContainText('non enregistrées')
+  })
+
+  test('Ctrl+Z annule, Ctrl+Maj+Z rétablit', async ({ page }) => {
+    await login(page)
+    await openUnity(page)
+    const n = (await blockIds(page)).length
+    await page.locator('.bc-end-btn', { hasText: 'Citation' }).click()
+    await expect(page.locator('.bc-grid > .bk')).toHaveCount(n + 1)
+    await page.locator('.ed-top-title').click() // focus outside the fields
+    await page.waitForTimeout(700)
+    await page.keyboard.press('Control+z')
+    await expect(page.locator('.bc-grid > .bk')).toHaveCount(n)
+    await page.keyboard.press('Control+Shift+z')
+    await expect(page.locator('.bc-grid > .bk')).toHaveCount(n + 1)
+  })
+
+  test("l'aperçu suit les modifications sans recharger", async ({ page, context }) => {
+    await login(page)
+    await openUnity(page)
+    const preview = await context.newPage()
+    await preview.goto('/work/prototype-unity?preview')
+    await expect(preview.locator('h1')).toContainText('Prototype Unity')
+    await page.locator('.ed-canvas input').first().fill('Prototype Unity en direct')
+    await expect(preview.locator('h1')).toContainText('en direct')
+    await preview.close()
   })
 
   test('une modification enregistrée apparaît sur le site', async ({ page }) => {

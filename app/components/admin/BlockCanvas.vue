@@ -76,6 +76,8 @@ function insertAt(index: number | null, added: Block[]) {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     el?.classList.add('is-new')
     setTimeout(() => el?.classList.remove('is-new'), 1200)
+    // a single new text block: ready to type
+    if (added.length === 1 && !added[0]!.mediaId) el?.querySelector<HTMLElement>('.bk-body input, .bk-body textarea')?.focus({ preventScroll: true })
   })
 }
 function add(type: BlockType, index: number | null = null) {
@@ -102,7 +104,6 @@ async function onFiles(files: File[], index: number | null = dropIndex()) {
   })
   insertAt(index, added)
 }
-
 /* ---------- drop files between blocks: the mark shows where they will go */
 const drop = ref<{ id: string; side: 'before' | 'after' } | null>(null)
 function onDragOver(e: DragEvent) {
@@ -123,21 +124,11 @@ function clearDrop() {
   drop.value = null
 }
 
-/* ---------- "+" between blocks: small menu of block types */
-const menu = reactive({ open: false, index: 0, x: 0, y: 0 })
+/* ---------- files from the computer, inserted at a position (end by default) */
 const fileInput = ref<HTMLInputElement | null>(null)
 let fileIndex: number | null = null
-function openMenu(index: number, e: MouseEvent) {
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
-  menu.index = index
-  // page coordinates: the menu scrolls with the blocks
-  menu.x = Math.min(window.innerWidth - 232, Math.max(8, r.left + r.width / 2 - 112)) + window.scrollX
-  menu.y = (r.bottom + 6 + 300 > window.innerHeight ? Math.max(8, r.top - 306) : r.bottom + 6) + window.scrollY
-  menu.open = true
-}
 function pickFiles(index: number | null) {
   fileIndex = index
-  menu.open = false
   fileInput.value?.click()
 }
 function picked(e: Event) {
@@ -145,24 +136,6 @@ function picked(e: Event) {
   if (el.files?.length) onFiles(Array.from(el.files), fileIndex)
   el.value = ''
 }
-function choose(type: BlockType) {
-  menu.open = false
-  add(type, menu.index)
-}
-const closeMenu = (e: Event) => {
-  if (!menu.open) return
-  if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return
-  if (e.type === 'pointerdown' && (e.target as HTMLElement).closest('.bc-menu, .bk-insert')) return
-  menu.open = false
-}
-onMounted(() => {
-  window.addEventListener('pointerdown', closeMenu, true)
-  window.addEventListener('keydown', closeMenu)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('pointerdown', closeMenu, true)
-  window.removeEventListener('keydown', closeMenu)
-})
 
 const tools: { type: BlockType; label: string; icon: any }[] = [
   { type: 'heading', label: 'Titre', icon: Heading },
@@ -180,8 +153,8 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
     <!-- stays on screen while scrolling through the blocks -->
     <div class="bc-tools">
       <span class="a-label" title="Ajouter un bloc à la fin de la trace"><Plus /> À la fin</span>
-      <button v-for="t in tools" :key="t.type" type="button" class="a-btn is-sm" @click="add(t.type)">
-        <component :is="t.icon" /> {{ t.label }}
+      <button v-for="t in tools" :key="t.type" type="button" class="a-btn is-sm" :title="`Ajouter à la fin : ${t.label}`" @click="add(t.type)">
+        <component :is="t.icon" /> <span class="bc-tool-label">{{ t.label }}</span>
       </button>
       <button type="button" class="a-btn is-sm is-ghost" title="Images ou vidéos depuis l'ordinateur" @click="pickFiles(null)"><FolderOpen /> Fichiers</button>
     </div>
@@ -194,9 +167,11 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
             :key="b.id"
             v-model="blocks[i]!"
             :class="{ 'drop-before': drop?.id === b.id && drop.side === 'before', 'drop-after': drop?.id === b.id && drop.side === 'after' }"
+            :tools="tools"
             @remove="remove(i)"
             @duplicate="duplicate(i)"
-            @insert="openMenu(i, $event)"
+            @insert="(type) => add(type, i + 1)"
+            @insert-files="pickFiles(i + 1)"
           />
           <!-- last cell: add a block right here -->
           <div class="bc-end">
@@ -215,7 +190,7 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
             <i :style="{ width: `${Math.round(u.progress * 100)}%` }" />
           </div>
         </div>
-        <div class="bc-hint a-hint"><Upload /> Glisse des images ou vidéos entre deux blocs pour les placer là · « + » sur le bord d'un bloc pour insérer avant lui · poignée ⠿ pour déplacer · coin ↘ pour redimensionner</div>
+        <div class="bc-hint a-hint"><Upload /> Glisse des images ou vidéos entre deux blocs pour les placer là · « + » dans la barre d'un bloc pour en ajouter un juste après · poignée ⠿ pour déplacer · coin ↘ pour redimensionner</div>
         <Transition name="fade">
           <div v-if="over && !drop" class="bc-over"><Upload /> Dépose pour ajouter des blocs à la fin</div>
         </Transition>
@@ -224,18 +199,6 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
 
     <input ref="fileInput" type="file" accept="image/*,video/*" multiple hidden @change="picked">
 
-    <!-- menu of the "+" between blocks -->
-    <Teleport to="body">
-      <Transition name="fade">
-        <div v-if="menu.open" class="bc-menu" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" role="menu">
-          <p class="a-label">Insérer ici</p>
-          <button v-for="t in tools" :key="t.type" type="button" class="bc-menu-item" role="menuitem" @click="choose(t.type)">
-            <component :is="t.icon" /> {{ t.label }}
-          </button>
-          <button type="button" class="bc-menu-item" role="menuitem" @click="pickFiles(menu.index)"><FolderOpen /> Fichiers depuis l'ordinateur…</button>
-        </div>
-      </Transition>
-    </Teleport>
   </div>
 </template>
 
@@ -276,15 +239,6 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
 }
 .bc-end-btn svg { width: 18px; height: 18px; stroke-width: 1.5; }
 .bc-end-btn:hover { border-color: var(--blue); background: var(--blue); color: #fff; }
-.bc-menu {
-  position: absolute; z-index: 200; width: 224px; display: grid; gap: 2px; padding: 8px;
-  background: #fff; border: 1px solid var(--line-strong); border-radius: 6px;
-  box-shadow: 0 24px 50px -20px rgba(9, 11, 208, .45);
-}
-.bc-menu .a-label { padding: 2px 6px 6px; }
-.bc-menu-item { display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 4px; background: none; color: var(--fg); text-align: left; font-size: 13.5px; }
-.bc-menu-item svg { width: 16px; height: 16px; flex: none; }
-.bc-menu-item:hover, .bc-menu-item:focus-visible { background: color-mix(in srgb, var(--blue) 9%, transparent); color: var(--blue); }
 /* where dropped files will go */
 .bk.drop-before::before, .bk.drop-after::after {
   content: ''; position: absolute; top: 4px; bottom: 4px; width: 3px; border-radius: 3px; background: var(--blue); z-index: 4;
@@ -310,6 +264,7 @@ const tools: { type: BlockType; label: string; icon: any }[] = [
 .bk-ghost { opacity: .35; border-style: dashed; border-color: var(--blue); }
 .bk-drag { box-shadow: 0 30px 60px -25px rgba(9, 11, 208, .6); transform: rotate(1deg); }
 @media (max-width: 760px) {
+  .bc-tool-label { display: none; }
   .bc-grid { grid-template-columns: 1fr; }
   .bk.c-2, .bk.c-3 { grid-column: auto; }
   .bk { grid-row: auto !important; }

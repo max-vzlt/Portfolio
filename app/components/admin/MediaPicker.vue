@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
         <div class="a-panel-head">
           <p class="a-panel-title">Médiathèque</p>
           <div class="a-row">
-            <label class="mp-search"><Search /><input v-model="q" class="a-input" placeholder="Rechercher"></label>
+            <label class="mp-search"><Search /><input v-model="q" class="a-input" placeholder="Rechercher" data-own-undo></label>
             <button type="button" class="a-btn is-icon is-ghost" aria-label="Fermer" @click="emit('close')"><X /></button>
           </div>
         </div>

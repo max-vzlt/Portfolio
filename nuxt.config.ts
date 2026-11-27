@@ -35,6 +35,8 @@ export default defineNuxtConfig({
     libretranslateUrl: '',
     libretranslateApiKey: '',
     mymemoryEmail: '',
+    // secret of the Claude connector (/mcp); can also be created from the back-office
+    mcpToken: '',
     // false = block the crawlers that train AI models (search / assistant bots stay allowed)
     aiTraining: 'true',
     // ffmpeg binary used to compress uploaded videos (default: "ffmpeg" on the PATH)

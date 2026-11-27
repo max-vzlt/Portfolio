@@ -35,14 +35,14 @@ Au premier démarrage, le contenu de départ (`seed/` : les 4 traces de l'ancien
 npm test
 ```
 
-Construit le site puis lance les tests de bout en bout (Playwright) : accueil, thème, langue, visionneuse (clavier et glisser au doigt), référencement, images de partage, et back-office (connexion, blocs de la trace Unity, insertion de blocs, brouillon retrouvé, enregistrement). Ils tournent sur une copie temporaire du contenu de départ : `data/` n'est jamais modifié. `npm run test:e2e` relance les tests sans reconstruire. Sur GitHub, ils tournent automatiquement à chaque `git push` (onglet **Actions**).
+Construit le site puis lance les tests de bout en bout (Playwright) : accueil, thème, langue, visionneuse (clavier et glisser au doigt), référencement, images de partage, et back-office (connexion, blocs de la trace Unity, insertion de blocs, annuler / rétablir, aperçu en direct, brouillon retrouvé, enregistrement). Ils tournent sur une copie temporaire du contenu de départ : `data/` n'est jamais modifié. `npm run test:e2e` relance les tests sans reconstruire. Sur GitHub, ils tournent automatiquement à chaque `git push` (onglet **Actions**).
 
 ## Le back-office (`/admin`)
 
 | Page | Ce que tu peux faire |
 | --- | --- |
 | **Traces** | Créer une trace, la masquer ou l'afficher, la dupliquer, la supprimer, changer l'ordre par glisser-déposer. **Classement des meilleurs projets** : ☆ met une trace en avant, le panneau « Classement » se réordonne par glisser-déposer ; ces traces passent en premier sur le site avec un badge « Top » et un filtre « Sélection ». **Création express** : dépose des images, une trace est créée avec la 1re en couverture et les autres en blocs. |
-| **Éditeur de trace** | Grille de 3 colonnes : ajoute des blocs (titre, texte, image, vidéo, lien, citation, séparateur) avec la barre d'ajout (qui reste à l'écran), le **« + » sur le bord d'un bloc** (insère juste avant lui) ou la **dernière case** de la grille ; glisse des fichiers **entre deux blocs** pour les placer à cet endroit. Les modifications non enregistrées sont gardées dans le navigateur et **proposées au retour** (onglet fermé, plantage). **Déplace** les blocs avec la poignée ⠿, règle leur **taille** (largeur 1 à 3 colonnes, hauteur 1 à 4 lignes) avec les boutons ou en tirant le coin ↘, **masque** un bloc, glisse des images ou vidéos depuis ton ordinateur directement dans la grille. Catégories, couverture, résumé, taille de la carte sur l'accueil, année, outils, lien externe. `Ctrl / Cmd + S` pour enregistrer. |
+| **Éditeur de trace** | Grille de 3 colonnes : ajoute des blocs (titre, texte, image, vidéo, lien, citation, séparateur) avec la barre d'ajout (qui reste à l'écran), le **« + » dans la barre d'un bloc** (insère juste après lui, fichiers compris) ou la **dernière case** de la grille ; glisse des fichiers **entre deux blocs** pour les placer à cet endroit (un trait bleu montre où). **Annuler / rétablir** : `Ctrl / Cmd + Z`, `Ctrl / Cmd + Maj + Z`. **Aperçu en direct** : l'onglet ouvert par « Aperçu » suit les modifications, même non enregistrées. Les modifications non enregistrées sont aussi gardées dans le navigateur et **proposées au retour** (onglet fermé, plantage). **Déplace** les blocs avec la poignée ⠿, règle leur **taille** (largeur 1 à 3 colonnes, hauteur 1 à 4 lignes) avec les boutons ou en tirant le coin ↘, **masque** un bloc, glisse des images ou vidéos depuis ton ordinateur directement dans la grille. Catégories, couverture, résumé, taille de la carte sur l'accueil, année, outils, lien externe. `Ctrl / Cmd + S` pour enregistrer. |
 | **Accueil** | Toutes les sections de la page d'accueil au même endroit : haut de page (titre, introduction, image), Réalisations, Qui suis-je, **Ma méthode avec l'IA** (étapes : ce que je fais, ce que fait l'IA, outils), **Ce que je peux faire** (savoir-faire orientés résultats), Compétences (masquée par défaut), Contact et réseaux. Réordonne les sections par glisser-déposer, masque-les, modifie leurs textes. Un **aperçu en direct** (ordinateur, tablette, mobile) montre les changements avant l'enregistrement. L'en-tête du site suit l'ordre et la visibilité des sections. |
 | **Catégories** | Ce sont les filtres proposés aux visiteurs (ex. Développement web, Photographie, Création visuelle). Renommer, réordonner, supprimer. Une catégorie sans trace visible n'apparaît pas sur le site. |
 | **Médiathèque** | Import par glisser-déposer ou depuis l'ordinateur, texte alternatif FR/EN, suppression (avec la liste des endroits où le média est utilisé). Les images sont converties automatiquement en versions webp optimisées. |
@@ -82,6 +82,15 @@ Sans rien changer au design, le site expose des versions « machine » de son co
 | `/robots.txt` | Autorise les moteurs, les assistants IA (ChatGPT Search, Claude, Perplexity…) et les robots d'entraînement. `NUXT_AI_TRAINING=false` bloque uniquement les robots d'entraînement (GPTBot, ClaudeBot, CCBot…). |
 
 Pense à remplir le texte alternatif des images dans la Médiathèque : c'est ce qui décrit une image aux outils qui ne la voient pas.
+
+## Connecteur Claude (MCP)
+
+Le site expose un serveur MCP à l'adresse `/mcp/<jeton>`. Ajouté comme connecteur personnalisé dans Claude (**Paramètres → Connecteurs**), il permet de créer ou de modifier une trace depuis n'importe quelle conversation, avec une mise en page automatique sur la grille de 3 colonnes. Les images passées par URL publique sont importées dans la médiathèque.
+
+- Activation et adresse : back-office → **Réglages → Connecteur Claude**. Le jeton peut aussi être fixé avec `NUXT_MCP_TOKEN`.
+- Outils : `portfolio_overview`, `get_trace`, `create_trace`, `update_trace`, `upload_media`.
+- Les traces créées arrivent masquées (brouillon) : relis-les dans le back-office avant de publier.
+- Le site doit être en ligne en https : Claude ne peut pas joindre `localhost`.
 
 ## Les données
 

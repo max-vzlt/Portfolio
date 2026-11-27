@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Save, LoaderCircle, House } from 'lucide-vue-next'
+import { Save, LoaderCircle, House, Copy, RefreshCw, Power, Eye, EyeOff } from 'lucide-vue-next'
 import type { Lang, PublicMedia, Settings } from '#shared/types'
 
 definePageMeta({ layout: 'admin', middleware: 'admin' })
@@ -41,6 +41,38 @@ function onKey(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+/* ---------- Claude connector (MCP) ---------- */
+interface McpState { enabled: boolean; fromEnv: boolean; url: string }
+const mcp = ref<McpState>(await api<McpState>('/api/admin/mcp'))
+const mcpShown = ref(false)
+const mcpBusy = ref(false)
+const mcpMasked = computed(() => mcp.value.url.replace(/\/mcp\/.+$/, '/mcp/••••••••••••'))
+async function mcpEnable() {
+  if (mcp.value.enabled && !window.confirm("Créer une nouvelle adresse ? L'ancienne cessera de fonctionner : il faudra mettre à jour le connecteur dans Claude.")) return
+  mcpBusy.value = true
+  try {
+    mcp.value = await api<McpState>('/api/admin/mcp', { method: 'POST' })
+    mcpShown.value = true
+    toast.success('Adresse du connecteur prête')
+  } finally {
+    mcpBusy.value = false
+  }
+}
+async function mcpDisable() {
+  if (!window.confirm('Désactiver le connecteur ? Claude ne pourra plus créer de traces.')) return
+  mcpBusy.value = true
+  try {
+    mcp.value = await api<McpState>('/api/admin/mcp', { method: 'DELETE' })
+    toast.success('Connecteur désactivé')
+  } finally {
+    mcpBusy.value = false
+  }
+}
+async function mcpCopy() {
+  await navigator.clipboard.writeText(mcp.value.url)
+  toast.success('Adresse copiée')
+}
+
 onBeforeRouteLeave(() => {
   if (dirty.value && !window.confirm('Des modifications ne sont pas enregistrées. Quitter quand même ?')) return false
 })
@@ -86,6 +118,26 @@ onBeforeRouteLeave(() => {
         </div>
       </section>
       <section class="a-panel">
+        <div class="a-panel-head"><p class="a-panel-title">Connecteur Claude (MCP)</p></div>
+        <div class="a-panel-pad a-stack">
+          <p class="a-hint">Permet de créer une trace depuis n'importe quelle conversation Claude : « Ajoute mon projet X au portfolio ». Dans Claude : <strong>Paramètres → Connecteurs → Ajouter un connecteur personnalisé</strong>, puis colle l'adresse ci-dessous. Les traces arrivent en brouillon, à relire ici avant de publier.</p>
+          <template v-if="mcp.enabled">
+            <div class="st-mcp">
+              <code>{{ mcpShown ? mcp.url : mcpMasked }}</code>
+              <button type="button" class="a-btn is-icon is-sm is-ghost" :title="mcpShown ? 'Masquer' : 'Afficher'" @click="mcpShown = !mcpShown"><EyeOff v-if="mcpShown" /><Eye v-else /></button>
+              <button type="button" class="a-btn is-icon is-sm" title="Copier l'adresse" @click="mcpCopy"><Copy /></button>
+            </div>
+            <p class="a-hint">Cette adresse contient une clé secrète : ne la partage pas. Le site doit être en ligne (https) pour que Claude puisse l'atteindre.</p>
+            <div v-if="!mcp.fromEnv" class="a-row">
+              <button type="button" class="a-btn is-sm" :disabled="mcpBusy" @click="mcpEnable"><RefreshCw /> Nouvelle adresse</button>
+              <button type="button" class="a-btn is-sm is-danger" :disabled="mcpBusy" @click="mcpDisable"><Power /> Désactiver</button>
+            </div>
+            <p v-else class="a-hint">Clé fixée par NUXT_MCP_TOKEN dans le fichier .env.</p>
+          </template>
+          <button v-else type="button" class="a-btn is-primary" :disabled="mcpBusy" @click="mcpEnable"><Power /> Activer le connecteur</button>
+        </div>
+      </section>
+      <section class="a-panel">
         <div class="a-panel-head"><p class="a-panel-title">Référencement</p></div>
         <div class="a-panel-pad a-stack">
           <AdminI18nField v-model="s.seo.description" label="Description pour Google et les partages" multiline :rows="3" />
@@ -100,4 +152,6 @@ onBeforeRouteLeave(() => {
 .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
 .st-link { display: inline-flex; align-items: center; gap: 4px; color: var(--blue); text-decoration: underline; }
 .st-link svg { width: 14px; height: 14px; }
+.st-mcp { display: flex; align-items: center; gap: 6px; }
+.st-mcp code { flex: 1; min-width: 0; padding: 8px 10px; background: color-mix(in srgb, var(--blue) 6%, #fff); border: 1px solid var(--line); border-radius: 3px; font-family: var(--font-mono); font-size: 12px; overflow-wrap: anywhere; }
 </style>

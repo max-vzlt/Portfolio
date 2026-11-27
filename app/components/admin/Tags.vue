@@ -28,7 +28,7 @@ function onKey(e: KeyboardEvent) {
     <span v-if="label" class="a-label">{{ label }}</span>
     <div class="a-tags a-input" @click="($refs.inp as HTMLInputElement)?.focus()">
       <span v-for="(t, i) in model" :key="t" class="a-chip">{{ t }}<button type="button" :aria-label="`Retirer ${t}`" @click.stop="remove(i)"><X /></button></span>
-      <input ref="inp" v-model="draft" :placeholder="model.length ? '' : placeholder || 'Ajouter puis Entrée'" @keydown="onKey" @blur="add">
+      <input ref="inp" v-model="draft" data-own-undo :placeholder="model.length ? '' : placeholder || 'Ajouter puis Entrée'" @keydown="onKey" @blur="add">
     </div>
   </div>
 </template>
