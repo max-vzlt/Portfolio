@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Forced command of the GitHub deploy key (see authorized_keys): the only thing that key can do.
+#
+#   ssh deploy@server "deploy <commit-sha>" < release.tar.gz   install that release and switch to it
+#   ssh deploy@server "rollback"                               go back to the previous release
+#   ssh deploy@server "status"                                 current release + service state
+#
+# A release is a .tar.gz of the built site (.output/ and seed/). It is unpacked next to the
+# others, "current" points to it, the service restarts and must answer within 30 s; otherwise
+# "current" goes back to the previous release. The content (data/) is never touched.
+set -euo pipefail
+
+APP=${PORTFOLIO_APP:-/var/www/portfolio/app}
+REL="$APP/releases"
+KEEP=${PORTFOLIO_KEEP:-5}
+HEALTH=${PORTFOLIO_HEALTH:-http://127.0.0.1:3000/robots.txt}
+RESTART=${PORTFOLIO_RESTART:-sudo -n /usr/bin/systemctl restart portfolio}
+MAX_BYTES=$((300 * 1024 * 1024))
+
+cmd=${SSH_ORIGINAL_COMMAND:-${*:-}}
+read -r action arg _ <<<"$cmd" || true
+
+log() { printf '%s\n' "$*" >&2; }
+current() { readlink -f "$APP/current" 2>/dev/null || true; }
+switch_to() { ln -sfn "$1" "$APP/current.new" && mv -Tf "$APP/current.new" "$APP/current"; }
+restart_and_check() {
+  $RESTART
+  for _ in $(seq 1 30); do
+    sleep 1
+    if curl -fs -o /dev/null --max-time 3 "$HEALTH"; then return 0; fi
+  done
+  return 1
+}
+releases_newest_first() { find "$REL" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2-; }
+
+mkdir -p "$REL"
+case "${action:-}" in
+  deploy)
+    [[ "${arg:-}" =~ ^[0-9a-f]{7,40}$ ]] || { log "sha invalide : ${arg:-}"; exit 2; }
+    tmp="$REL/.incoming-$arg-$$"
+    mkdir -p "$tmp"
+    trap 'rm -rf "$tmp"' EXIT
+    head -c "$MAX_BYTES" | tar -xz --no-same-owner -C "$tmp"
+    [[ -f "$tmp/.output/server/index.mjs" ]] || { log "archive incomplète (.output/server/index.mjs absent)"; exit 3; }
+    dest="$REL/$(date -u +%Y%m%d-%H%M%S)-${arg:0:12}"
+    mv "$tmp" "$dest"
+    trap - EXIT
+    prev=$(current)
+    switch_to "$dest"
+    if restart_and_check; then
+      log "ok : $(basename "$dest") en ligne"
+      # keep the last releases (never the current one)
+      releases_newest_first | tail -n +$((KEEP + 1)) | while read -r old; do
+        [[ "$old" == "$(current)" ]] || rm -rf "$old"
+      done
+    else
+      log "le site ne répond pas : retour à la version précédente"
+      if [[ -n "$prev" && -d "$prev" ]]; then
+        switch_to "$prev"
+        restart_and_check || log "attention : la version précédente ne répond pas non plus"
+      fi
+      rm -rf "$dest"
+      exit 4
+    fi
+    ;;
+  rollback)
+    cur=$(current)
+    prev=$(releases_newest_first | grep -vxF "$cur" | head -n 1 || true)
+    [[ -n "$prev" ]] || { log "aucune version précédente"; exit 5; }
+    switch_to "$prev"
+    restart_and_check && log "ok : retour à $(basename "$prev")" || { log "la version $(basename "$prev") ne répond pas"; exit 4; }
+    ;;
+  status)
+    echo "version : $(basename "$(current)" 2>/dev/null || echo aucune)"
+    echo "versions gardées : $(releases_newest_first | wc -l)"
+    systemctl is-active portfolio 2>/dev/null || true
+    ;;
+  *)
+    log "usage : deploy <sha> | rollback | status"
+    exit 2
+    ;;
+esac

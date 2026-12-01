@@ -1,0 +1,24 @@
+# /etc/systemd/system/portfolio.service
+[Unit]
+Description=Portfolio Maxime Verzeletti (Nuxt)
+After=network.target
+
+[Service]
+Type=simple
+User=portfolio
+Group=portfolio
+# "current" is switched by /usr/local/bin/portfolio-deploy, then the service restarts
+WorkingDirectory=/var/www/portfolio/app/current
+EnvironmentFile=/var/www/portfolio/shared/.env
+ExecStart=/usr/bin/node .output/server/index.mjs
+Restart=always
+RestartSec=3
+# hardening: the site only writes its content folder
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/www/portfolio/shared/data
+
+[Install]
+WantedBy=multi-user.target

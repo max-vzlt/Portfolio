@@ -1,5 +1,7 @@
 # Mise en ligne du portfolio sur ton serveur
 
+> **Méthode recommandée : le déploiement automatique.** GitHub Actions teste, construit et envoie le site sur ton serveur, qui revient tout seul à la version précédente si la nouvelle ne répond pas. La préparation du serveur est décrite dans [`deploy/INSTRUCTIONS-SERVEUR.md`](deploy/INSTRUCTIONS-SERVEUR.md) (à donner à Claude sur le serveur). Ce guide-ci reste valable pour une installation entièrement à la main, sans GitHub.
+
 Tout ce qu'il y a à faire, dans l'ordre. Coche au fur et à mesure.
 
 Les commandes supposent un serveur Linux **Debian ou Ubuntu** avec **Nginx**, l'application installée dans `/var/www/portfolio` et lancée par un service **systemd**. Si ton serveur est différent (Apache, Plesk, hébergement Node géré…), les étapes restent les mêmes, seules les commandes changent.
