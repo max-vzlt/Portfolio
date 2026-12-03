@@ -107,12 +107,14 @@ function placeholderField(seedStr: string) {
   const forced = ['globe', 'dunes', 'field'].findIndex((k) => seedStr.startsWith(k))
   const variant = forced >= 0 ? forced : h % 3
   if (variant === 0) {
-    // halftone globe (meridians + parallels) with light rays
-    return (u: number, v: number, aspect: number) => {
-      const x = (u - 0.5) * aspect
-      const y = v - 0.5
+    // halftone globe (meridians + parallels) with light rays.
+    // Measured in units of the visible frame (`unit`), so that the globe and its rays
+    // fit inside it whatever its shape, even with a taller parallax layer.
+    return (u: number, v: number, aspect: number, unit = 1) => {
+      const x = (u - 0.5) * aspect * unit
+      const y = (v - 0.5) * unit
       const d = Math.hypot(x, y)
-      const R = 0.3
+      const R = 0.28
       if (d < R) {
         const nx = x / R
         const ny = y / R
@@ -131,7 +133,7 @@ function placeholderField(seedStr: string) {
       }
       const a = Math.atan2(y, x)
       const rays = Math.pow(Math.max(0, Math.sin(a * 34 + n(u * 2, v * 2) * 3)), 10)
-      const fall = Math.max(0, 1 - (d - R) * 2.4)
+      const fall = Math.max(0, 1 - (d - R) * 4.6)
       const halo = Math.max(0, 1 - (d - R) * 14) * 0.5
       return Math.max(0, rays * fall * 0.8 + halo - 0.04)
     }
@@ -209,7 +211,10 @@ function draw() {
   } else {
     const field = placeholderField(props.seed)
     const aspect = W / H
-    lum = (i, j) => field((i * step) / W, (j * rs) / H, aspect)
+    // the layer can be taller than the frame (parallax): size the drawing on what is visible
+    const visibleH = (host.value?.clientHeight || H / dpr) * dpr
+    const unit = H / Math.max(1, Math.min(W, visibleH))
+    lum = (i, j) => field((i * step) / W, (j * rs) / H, aspect, unit)
   }
 
   const col = themeColors()

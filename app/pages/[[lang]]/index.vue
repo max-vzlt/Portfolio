@@ -6,6 +6,16 @@ definePageMeta({
 })
 
 const { t, tr, lang } = useI18n()
+
+// hero picture: strong parallax beside the text, gentler when it sits under the text
+// (tablet / phone), so that it is not cut when the page opens
+const heroParallax = ref(0.24)
+onMounted(() => {
+  const mq = window.matchMedia('(max-width: 1023px)')
+  const set = () => (heroParallax.value = mq.matches ? 0.1 : 0.24)
+  set()
+  mq.addEventListener('change', set)
+})
 const { data, media, cvUrl } = useSite()
 const route = useRoute()
 const router = useRouter()
@@ -169,7 +179,8 @@ if (import.meta.client && route.query.preview !== undefined) {
             :media="media(s.hero.imageId)"
             :effect="s.hero.effect"
             :alt="tr(media(s.hero.imageId)?.alt) || s.name"
-            :parallax="0.24"
+            :parallax="heroParallax"
+            fit="contain"
             seed="globe-hero"
             sizes="(max-width: 1023px) 100vw, 620px"
             :paper="false"
