@@ -106,7 +106,7 @@ Pour sauvegarder ou déplacer le contenu (par exemple de ton PC vers ton serveur
 
 ## Mise en production sur ton serveur
 
-**Déploiement automatique (recommandé)** : le workflow `.github/workflows/ci.yml` lance les tests, puis, à la demande (Actions → CI → Run workflow) ou à chaque push sur la branche `DEPLOY_BRANCH`, construit le site et l'envoie sur le serveur par SSH. La clé de déploiement ne peut lancer que `portfolio-deploy`, qui installe la version, redémarre le site, vérifie qu'il répond et revient à la version précédente sinon. Préparation du serveur et secrets GitHub : [`deploy/INSTRUCTIONS-SERVEUR.md`](deploy/INSTRUCTIONS-SERVEUR.md).
+**Déploiement automatique (recommandé)** : le workflow `.github/workflows/ci.yml` lance les tests, puis, à la demande (Actions → CI → Run workflow) ou à chaque push sur la branche `DEPLOY_BRANCH`, construit le site et l'envoie sur le serveur par SSH. La clé de déploiement ne peut lancer que `portfolio-deploy`, qui installe la version, redémarre le site, vérifie qu'il répond et revient à la version précédente sinon. Préparation du serveur et secrets GitHub : [`deploy/INSTRUCTIONS-SERVEUR.md`](deploy/INSTRUCTIONS-SERVEUR.md). Pour savoir quelle version est en ligne : `curl -sI https://mverzeletti.com | grep -i x-release` (commit de la version construite).
 
 Installation à la main : le guide pas à pas (Nginx, HTTPS, service systemd, sauvegardes, mises à jour, dépannage) est dans [`DEPLOIEMENT.md`](DEPLOIEMENT.md). En résumé :
 

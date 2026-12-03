@@ -39,6 +39,8 @@ export default defineNuxtConfig({
     mcpToken: '',
     // false = block the crawlers that train AI models (search / assistant bots stay allowed)
     aiTraining: 'true',
+    // commit of this build (filled by GitHub Actions), sent as the X-Release header
+    release: (process.env.GITHUB_SHA || 'local').slice(0, 7),
     // ffmpeg binary used to compress uploaded videos (default: "ffmpeg" on the PATH)
     ffmpegPath: '',
     // false = never compress videos (they are served as uploaded)
@@ -50,6 +52,16 @@ export default defineNuxtConfig({
 
   // The back-office is a client-side app (drag & drop, uploads…)
   routeRules: {
+    // basic security headers on every response (HTTPS-only header ignored on http://localhost)
+    '/**': {
+      headers: {
+        'Strict-Transport-Security': 'max-age=31536000',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      },
+    },
     '/admin/**': { ssr: false },
     '/admin': { ssr: false },
   },
@@ -57,6 +69,8 @@ export default defineNuxtConfig({
   nitro: {
     // sharp is a native module: keep it external so the build stays portable.
     externals: { external: ['sharp'] },
+    // .js / .css / .svg are also stored compressed (brotli, gzip) and served that way
+    compressPublicAssets: true,
   },
 
   vite: {
