@@ -109,13 +109,13 @@ function placeholderField(seedStr: string) {
   if (variant === 0) {
     // halftone globe (meridians + parallels) with light rays.
     // Measured in units of the visible frame (`unit` = its smaller side), not of the taller
-    // parallax layer: the sphere nearly fills the frame, and the rays fade out before
-    // its edges (`hw`, `hh` = half width / height of the frame) instead of being cut.
+    // parallax layer: the sphere fills 80 % of the frame and its rays all fit around it,
+    // fading out just before the edges (`hw`, `hh` = half width / height of the frame).
     return (u: number, v: number, aspect: number, unit = 1, hw = 0.5, hh = 0.5) => {
       const x = (u - 0.5) * aspect * unit
       const y = (v - 0.5) * unit
       const d = Math.hypot(x, y)
-      const R = 0.45
+      const R = 0.4
       if (d < R) {
         const nx = x / R
         const ny = y / R
@@ -134,11 +134,11 @@ function placeholderField(seedStr: string) {
       }
       const a = Math.atan2(y, x)
       const rays = Math.pow(Math.max(0, Math.sin(a * 34 + n(u * 2, v * 2) * 3)), 10)
-      const fall = Math.max(0, 1 - (d - R) * 1.6)
+      const fall = Math.max(0, 1 - (d - R) / 0.1)
       const halo = Math.max(0, 1 - (d - R) * 14) * 0.5
-      // fade to nothing in the last 0.1 before the sides of the frame
+      // safety: nothing reaches the sides of the frame
       const near = (gap: number) => {
-        const t = Math.min(1, Math.max(0, gap / 0.1))
+        const t = Math.min(1, Math.max(0, gap / 0.04))
         return t * t * (3 - 2 * t)
       }
       const edge = near(hw - Math.abs(x)) * near(hh - Math.abs(y))
