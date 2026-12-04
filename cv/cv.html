@@ -47,6 +47,7 @@ body {
   position: relative;
 }
 a { color: inherit; text-decoration: none; }
+sup { font-size: 0.65em; line-height: 0; vertical-align: 0.45em; }
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
 
@@ -124,7 +125,7 @@ h3 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 11pt; line-
 <header>
   <div class="dots" aria-hidden="true"></div>
   <h1 class="name">Maxime Verzeletti</h1>
-  <p class="role">Développeur web &amp; designer · Étudiant en BUT MMI</p>
+  <p class="role">Développeur web &amp; designer · Étudiant en 3<sup>e</sup> année de BUT MMI</p>
   <p class="avail">Recherche un stage ou une alternance en développement web</p>
   <p class="contact">
     Troyes (10000), France<span data-phone> <span class="sep">·</span> <a data-phone-link href="tel:">CV_PHONE</a></span> <span class="sep">·</span>
@@ -137,56 +138,51 @@ h3 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 11pt; line-
 
 <section>
   <h2>Profil</h2>
-  <p class="lead">Étudiant en <strong>BUT Métiers du Multimédia et de l'Internet</strong> à l'IUT de Troyes, je conçois et développe des <strong>sites web</strong> et des <strong>expériences interactives</strong>, du design d'interface jusqu'à la mise en ligne. J'utilise l'<strong>IA générative</strong> (Claude, Claude Code) pour prototyper plus vite, en gardant la main sur l'architecture, la qualité et le design. Curieux et autonome, j'aime les projets où le code rencontre la création visuelle.</p>
+  <p class="lead">Étudiant en 3<sup>e</sup> année de <strong>BUT Métiers du Multimédia et de l'Internet</strong> à l'IUT de Troyes, je conçois et développe des <strong>sites web</strong> du cahier des charges à la mise en ligne. En stage, j'ai créé de A à Z le site d'un gîte (<strong>Vue.js</strong>, <strong>Figma</strong>). J'utilise l'<strong>IA générative</strong> (Claude, Claude Code) pour prototyper plus vite, en gardant la main sur la qualité et le design.</p>
 </section>
 
 <section>
   <h2>Compétences</h2>
   <div class="skills">
-    <p><span class="k">Développement web</span><span>HTML5, CSS3, Sass, JavaScript, PHP, SQL, JSON, WordPress, responsive design, SEO</span></p>
-    <p><span class="k">En progression</span><span>Vue.js, Nuxt, Three.js, Symfony, C#</span></p>
+    <p><span class="k">Développement web</span><span>HTML5, CSS3, Sass, JavaScript, Vue.js, PHP, SQL, JSON, WordPress, responsive, SEO local</span></p>
+    <p><span class="k">En progression</span><span>Nuxt, Three.js, Symfony, Unity, C#</span></p>
     <p><span class="k">Outils &amp; méthodes</span><span>Git, GitHub, GitHub Actions (CI/CD), tests Playwright, IA générative (Claude, Claude Code)</span></p>
-    <p><span class="k">Design &amp; 3D</span><span>Photoshop, Illustrator, Lightroom, Blender, MagicaVoxel, Unity, design d'interface (UI)</span></p>
-    <p><span class="k">Communication</span><span>Stratégie de communication, création de contenus, photographie</span></p>
+    <p><span class="k">Design &amp; 3D</span><span>Figma, UI design, identité visuelle, Photoshop, Illustrator, Lightroom, Blender, MagicaVoxel</span></p>
+    <p><span class="k">Gestion de projet</span><span>Recueil des besoins, cahier des charges, relation client, stratégie de communication</span></p>
   </div>
 </section>
 
 <section>
-  <h2>Expérience et projets</h2>
+  <h2>Expérience professionnelle</h2>
+  <div class="entry">
+    <div class="entry-head"><h3>Stage développeur web &amp; designer — Gîte L'Eden à l'Est</h3><span class="meta">Mai – juillet 2026 · 8 semaines</span></div>
+    <p class="sub">Colombey-les-Deux-Églises (52) · stage de 2<sup>e</sup> année de BUT MMI, en direct avec le propriétaire · <span class="tech">Vue.js, Figma</span></p>
+    <ul>
+      <li>Création <strong>de A à Z</strong> du site du gîte : <strong>recueil des besoins</strong> avec le propriétaire, rédaction du <strong>cahier des charges</strong>, maquettes sur <strong>Figma</strong>.</li>
+      <li>Conception de l'<strong>identité visuelle</strong> : logo et charte graphique.</li>
+      <li>Développement en <strong>Vue.js</strong> : site <strong>bilingue français / anglais</strong>, galerie de mes propres photographies, formulaire de contact.</li>
+      <li><strong>Référencement local</strong> (SEO, fiche d'établissement Google) et préparation de la mise en ligne (serveur IONOS, nom de domaine OVH).</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Projets</h2>
 
   <div class="entry">
     <div class="entry-head"><h3>Portfolio professionnel — mverzeletti.com</h3><span class="meta">2026</span></div>
     <p class="sub">Projet personnel · conception, design et développement · <span class="tech">Nuxt, Vue.js, Node.js, GitHub Actions</span></p>
     <ul>
-      <li>Site bilingue français / anglais avec <strong>back-office sur mesure</strong> : éditeur de pages par blocs (glisser-déposer), médiathèque, traduction automatique.</li>
-      <li><strong>Référencement et visibilité</strong> : données structurées schema.org, sitemap multilingue, images de partage générées, pages lisibles par les assistants IA.</li>
-      <li><strong>Mise en production automatisée</strong> : tests Playwright, intégration et déploiement continus (GitHub Actions), serveur Linux (Nginx, HTTPS), compression vidéo (ffmpeg).</li>
-      <li>Réalisé avec l'IA (Claude Code) : cadrage, choix techniques, relecture et validation de chaque étape.</li>
+      <li>Site bilingue avec <strong>back-office sur mesure</strong> (éditeur par blocs, médiathèque, traduction automatique) et <strong>référencement</strong> soigné (données structurées, sitemap).</li>
+      <li><strong>Déploiement continu</strong> (tests Playwright, GitHub Actions, serveur Linux Nginx) ; réalisé avec l'IA (Claude Code), chaque étape cadrée et validée.</li>
     </ul>
   </div>
 
   <div class="entry">
-    <div class="entry-head"><h3>Site web dynamique avec base de données</h3><span class="meta">BUT MMI</span></div>
-    <p class="sub">Projet universitaire · <span class="tech">PHP, SQL, HTML5, CSS3</span></p>
+    <div class="entry-head"><h3>Projets universitaires</h3><span class="meta">BUT MMI</span></div>
     <ul>
-      <li>Site autour du jeu osu! reposant sur <strong>deux tables liées</strong> (cartes et créateurs) en base de données relationnelle.</li>
-      <li><strong>Back-office complet</strong> : ajout, modification et suppression des données, aperçu en temps réel ; interface responsive.</li>
-    </ul>
-  </div>
-
-  <div class="entry">
-    <div class="entry-head"><h3>Prototype de jeu vidéo 3D</h3><span class="meta">BUT MMI</span></div>
-    <p class="sub">Apprentissage de Unity · <span class="tech">Unity, C#, WebGL</span></p>
-    <ul>
-      <li>Scène 3D jouable dans le navigateur : terrain sculpté, système d'herbe, déplacement du joueur et caméra, export <strong>WebGL</strong>.</li>
-    </ul>
-  </div>
-
-  <div class="entry">
-    <div class="entry-head"><h3>Création numérique et photographie</h3><span class="meta">Projets personnels</span></div>
-    <p class="sub"><span class="tech">MagicaVoxel, Blender, Lightroom</span></p>
-    <ul>
-      <li>Modélisation en <strong>voxel art</strong> (objets et décors) pour de futurs jeux ; séries photo de nature avec le <strong>club photo de l'IUT</strong>.</li>
+      <li><strong>Site web dynamique avec base de données</strong> (PHP, SQL) : deux tables liées, back-office complet (ajout, modification, suppression), interface responsive.</li>
+      <li><strong>Prototype de jeu vidéo 3D</strong> (Unity, C#) : terrain sculpté, déplacement du joueur et caméra, version jouable dans le navigateur (WebGL).</li>
     </ul>
   </div>
 </section>
@@ -194,7 +190,7 @@ h3 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 11pt; line-
 <section>
   <h2>Formation</h2>
   <div class="entry">
-    <div class="entry-head"><h3>BUT Métiers du Multimédia et de l'Internet (MMI)</h3><span class="meta">En cours</span></div>
+    <div class="entry-head"><h3>BUT Métiers du Multimédia et de l'Internet (MMI)</h3><span class="meta">2024 – 2027 · 3<sup>e</sup> année en cours</span></div>
     <p class="sub">IUT de Troyes · développement web, design, communication, audiovisuel</p>
   </div>
   <div class="entry">
@@ -211,7 +207,7 @@ h3 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 11pt; line-
   </div>
   <div class="plain">
     <h2>Centres d'intérêt</h2>
-    <p>Photographie (club photo de l'IUT), voxel art, jeu vidéo, IA appliquée à la création</p>
+    <p>Photographie (club photo de l'IUT), modélisation en voxel art (MagicaVoxel), jeu vidéo, IA appliquée à la création</p>
   </div>
 </section>
 </body>
