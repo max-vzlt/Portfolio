@@ -13,7 +13,8 @@
     "import:legacy": "node scripts/import-legacy.mjs",
     "export:artifact": "node scripts/export-artifact.mjs",
     "test": "nuxt build && playwright test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "cv": "node scripts/build-cv.mjs"
   },
   "engines": {
     "node": ">=20.12"

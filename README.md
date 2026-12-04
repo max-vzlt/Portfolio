@@ -29,6 +29,16 @@ Au premier démarrage, le contenu de départ (`seed/` : les 4 traces de l'ancien
 
 **Compression des vidéos** : si [ffmpeg](https://ffmpeg.org) est installé (Windows : `winget install Gyan.FFmpeg`, macOS : `brew install ffmpeg`, Linux : `apt install ffmpeg`), chaque vidéo envoyée est compressée en arrière-plan (H.264, 1600 px max, environ 5 fois plus légère) avec une image d'aperçu et ses dimensions ; l'original est conservé. Les vidéos déjà présentes sont traitées au démarrage. Sans ffmpeg, elles sont servies telles quelles.
 
+## CV
+
+Le CV est dans `cv/cv.html` (couleurs et typographies du site, une colonne, pensé pour les filtres ATS). Pour le regénérer en PDF après une modification :
+
+```bash
+npm run cv
+```
+
+Sortie dans `cv/dist/` : `CV-Maxime-Verzeletti-web.pdf` (sans numéro de téléphone, pour le site). Avec `CV_PHONE="06 …" npm run cv`, la version complète `CV-Maxime-Verzeletti.pdf` est aussi créée. Le numéro n'est jamais enregistré dans git. Pour le mettre sur le site : `/admin` → Réglages → CV.
+
 ## Tests
 
 ```bash

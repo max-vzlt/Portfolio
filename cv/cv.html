@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CV — Maxime Verzeletti — Développeur web &amp; designer</title>
+<meta name="author" content="Maxime Verzeletti">
+<!--
+  CV in the portfolio's look (blues, Oswald / Mona Sans / Geist Mono), built for ATS:
+  one column, real text, standard section titles, skills written out, no ligatures,
+  nothing important in images. `npm run cv` turns it into PDF (scripts/build-cv.mjs).
+  The phone number is not in this file: it comes from CV_PHONE when building.
+-->
+<style>
+/* static fonts (not variable): Chromium embeds them as TrueType, read by every ATS */
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Oswald'; src: url('fonts/oswald-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Mona Sans'; src: url('fonts/mona-sans-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Mona Sans'; src: url('fonts/mona-sans-latin-600-normal.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Geist Mono'; src: url('fonts/geist-mono-latin-400-normal.woff2') format('woff2'); font-weight: 400; }
+
+@page { size: A4; margin: 0; }
+:root {
+  --blue: #0037ff;
+  --blue-deep: #090bd0;
+  --blue-soft: #c9c7ff;
+  --paper: #f4f3ff;
+  --ink: #161b4b;
+  --muted: #4b4f86;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 11mm 15mm 9mm;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'Mona Sans', Arial, sans-serif;
+  font-size: 9.2pt;
+  line-height: 1.4;
+  /* ATS: no ligatures (fi, fl…), no hyphenation */
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0, 'calt' 0;
+  hyphens: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+  position: relative;
+}
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+/* ------------------------------------------------------------ header */
+header { position: relative; padding-bottom: 4mm; margin-bottom: 3.5mm; border-bottom: 1.2pt solid var(--blue); }
+.name {
+  font-family: 'Oswald', sans-serif;
+  font-weight: 400;
+  font-size: 31pt;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  color: var(--blue-deep);
+  text-transform: uppercase;
+}
+.role {
+  margin-top: 2.2mm;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 400;
+  font-size: 12.5pt;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+}
+.avail { margin-top: 1mm; font-size: 9.4pt; font-weight: 600; color: var(--ink); }
+.contact { margin-top: 2.6mm; max-width: 150mm; font-family: 'Geist Mono', monospace; font-size: 8pt; line-height: 1.6; color: var(--ink); }
+.contact .sep { color: var(--blue); }
+/* decorative round pixels (the portfolio's halftone), no text */
+.dots {
+  position: absolute; right: -1mm; top: -2mm; width: 44mm; height: 32mm;
+  background: radial-gradient(circle, var(--blue) 38%, transparent 41%) 0 0 / 2.6mm 2.6mm;
+  -webkit-mask-image: radial-gradient(ellipse 70% 75% at 72% 45%, #000 0%, rgba(0,0,0,.55) 45%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 75% at 72% 45%, #000 0%, rgba(0,0,0,.55) 45%, transparent 78%);
+}
+
+/* ----------------------------------------------------------- sections */
+section { margin-top: 3.1mm; }
+h2 {
+  display: flex; align-items: center; gap: 2.2mm;
+  margin-bottom: 1.6mm;
+  font-family: 'Oswald', sans-serif;
+  font-weight: 500;
+  font-size: 11.5pt;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+h2::before { content: ''; width: 2.4mm; height: 2.4mm; border-radius: 50%; background: var(--blue); flex: none; }
+h2::after { content: ''; flex: 1; height: 0.6pt; background: var(--blue-soft); }
+
+.lead { font-size: 9.4pt; }
+.lead strong, li strong { font-weight: 600; color: var(--blue-deep); }
+
+/* skills: one line per family, comma separated (best for ATS) */
+.skills { display: grid; gap: 0.9mm; }
+.skills p { display: grid; grid-template-columns: 34mm 1fr; gap: 3mm; }
+.skills .k { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 9.6pt; letter-spacing: 0.02em; color: var(--blue-deep); text-transform: uppercase; }
+
+/* entries (projects, education) */
+.entry { margin-top: 2.3mm; break-inside: avoid; }
+.entry:first-of-type { margin-top: 0; }
+.entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4mm; }
+h3 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 11pt; line-height: 1.15; color: var(--blue-deep); }
+.meta { flex: none; font-family: 'Geist Mono', monospace; font-size: 7.8pt; color: var(--muted); text-align: right; }
+.sub { margin-top: 0.4mm; font-size: 8.6pt; color: var(--muted); }
+.sub .tech { font-family: 'Geist Mono', monospace; font-size: 7.8pt; color: var(--blue); }
+.entry ul { margin-top: 1mm; display: grid; gap: 0.4mm; }
+.entry li { position: relative; padding-left: 4mm; }
+.entry li::before { content: ''; position: absolute; left: 0.6mm; top: 0.62em; width: 1.4mm; height: 1.4mm; border-radius: 50%; background: var(--blue); }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+.plain p + p { margin-top: 0.8mm; }
+.plain .k { font-weight: 600; color: var(--blue-deep); }
+</style>
+</head>
+<body>
+<header>
+  <div class="dots" aria-hidden="true"></div>
+  <h1 class="name">Maxime Verzeletti</h1>
+  <p class="role">Développeur web &amp; designer · Étudiant en BUT MMI</p>
+  <p class="avail">Recherche un stage ou une alternance en développement web</p>
+  <p class="contact">
+    Troyes (10000), France<span data-phone> <span class="sep">·</span> <a data-phone-link href="tel:">CV_PHONE</a></span> <span class="sep">·</span>
+    <a href="mailto:verzeletti.maxime@gmail.com">verzeletti.maxime@gmail.com</a><br>
+    <a href="https://mverzeletti.com">mverzeletti.com</a> <span class="sep">·</span>
+    <a href="https://www.linkedin.com/in/maxime-verzeletti">linkedin.com/in/maxime-verzeletti</a> <span class="sep">·</span>
+    <a href="https://github.com/max-vzlt">github.com/max-vzlt</a>
+  </p>
+</header>
+
+<section>
+  <h2>Profil</h2>
+  <p class="lead">Étudiant en <strong>BUT Métiers du Multimédia et de l'Internet</strong> à l'IUT de Troyes, je conçois et développe des <strong>sites web</strong> et des <strong>expériences interactives</strong>, du design d'interface jusqu'à la mise en ligne. J'utilise l'<strong>IA générative</strong> (Claude, Claude Code) pour prototyper plus vite, en gardant la main sur l'architecture, la qualité et le design. Curieux et autonome, j'aime les projets où le code rencontre la création visuelle.</p>
+</section>
+
+<section>
+  <h2>Compétences</h2>
+  <div class="skills">
+    <p><span class="k">Développement web</span><span>HTML5, CSS3, Sass, JavaScript, PHP, SQL, JSON, WordPress, responsive design, SEO</span></p>
+    <p><span class="k">En progression</span><span>Vue.js, Nuxt, Three.js, Symfony, C#</span></p>
+    <p><span class="k">Outils &amp; méthodes</span><span>Git, GitHub, GitHub Actions (CI/CD), tests Playwright, IA générative (Claude, Claude Code)</span></p>
+    <p><span class="k">Design &amp; 3D</span><span>Photoshop, Illustrator, Lightroom, Blender, MagicaVoxel, Unity, design d'interface (UI)</span></p>
+    <p><span class="k">Communication</span><span>Stratégie de communication, création de contenus, photographie</span></p>
+  </div>
+</section>
+
+<section>
+  <h2>Expérience et projets</h2>
+
+  <div class="entry">
+    <div class="entry-head"><h3>Portfolio professionnel — mverzeletti.com</h3><span class="meta">2026</span></div>
+    <p class="sub">Projet personnel · conception, design et développement · <span class="tech">Nuxt, Vue.js, Node.js, GitHub Actions</span></p>
+    <ul>
+      <li>Site bilingue français / anglais avec <strong>back-office sur mesure</strong> : éditeur de pages par blocs (glisser-déposer), médiathèque, traduction automatique.</li>
+      <li><strong>Référencement et visibilité</strong> : données structurées schema.org, sitemap multilingue, images de partage générées, pages lisibles par les assistants IA.</li>
+      <li><strong>Mise en production automatisée</strong> : tests Playwright, intégration et déploiement continus (GitHub Actions), serveur Linux (Nginx, HTTPS), compression vidéo (ffmpeg).</li>
+      <li>Réalisé avec l'IA (Claude Code) : cadrage, choix techniques, relecture et validation de chaque étape.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head"><h3>Site web dynamique avec base de données</h3><span class="meta">BUT MMI</span></div>
+    <p class="sub">Projet universitaire · <span class="tech">PHP, SQL, HTML5, CSS3</span></p>
+    <ul>
+      <li>Site autour du jeu osu! reposant sur <strong>deux tables liées</strong> (cartes et créateurs) en base de données relationnelle.</li>
+      <li><strong>Back-office complet</strong> : ajout, modification et suppression des données, aperçu en temps réel ; interface responsive.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head"><h3>Prototype de jeu vidéo 3D</h3><span class="meta">BUT MMI</span></div>
+    <p class="sub">Apprentissage de Unity · <span class="tech">Unity, C#, WebGL</span></p>
+    <ul>
+      <li>Scène 3D jouable dans le navigateur : terrain sculpté, système d'herbe, déplacement du joueur et caméra, export <strong>WebGL</strong>.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="entry-head"><h3>Création numérique et photographie</h3><span class="meta">Projets personnels</span></div>
+    <p class="sub"><span class="tech">MagicaVoxel, Blender, Lightroom</span></p>
+    <ul>
+      <li>Modélisation en <strong>voxel art</strong> (objets et décors) pour de futurs jeux ; séries photo de nature avec le <strong>club photo de l'IUT</strong>.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Formation</h2>
+  <div class="entry">
+    <div class="entry-head"><h3>BUT Métiers du Multimédia et de l'Internet (MMI)</h3><span class="meta">En cours</span></div>
+    <p class="sub">IUT de Troyes · développement web, design, communication, audiovisuel</p>
+  </div>
+  <div class="entry">
+    <div class="entry-head"><h3>Baccalauréat technologique STI2D, mention assez bien</h3><span class="meta">&nbsp;</span></div>
+    <p class="sub">Spécialité Systèmes d'information et numérique (SIN)</p>
+  </div>
+</section>
+
+<section class="two">
+  <div class="plain">
+    <h2>Langues</h2>
+    <p><span class="k">Français</span> : langue maternelle</p>
+    <p><span class="k">Anglais</span> : niveau C1</p>
+  </div>
+  <div class="plain">
+    <h2>Centres d'intérêt</h2>
+    <p>Photographie (club photo de l'IUT), voxel art, jeu vidéo, IA appliquée à la création</p>
+  </div>
+</section>
+</body>
+</html>

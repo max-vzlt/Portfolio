@@ -30,3 +30,6 @@ logs
 # Test reports
 /test-results
 /playwright-report
+
+# CV built as PDF (npm run cv)
+/cv/dist
